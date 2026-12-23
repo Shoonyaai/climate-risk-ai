@@ -117,15 +117,15 @@ void main(){ float i=id(vUv), s=texture2D(shade,vUv).r*1.35; vec3 c;
     const wm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { depth: { value: depth }, zs: { value: zs } }, vertexShader: `uniform sampler2D depth; uniform float zs; varying float d; varying vec2 vUv; void main(){ vUv=uv; d=texture2D(depth,uv).r; gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,d*zs+.006,0.),1.); }`, fragmentShader: `varying float d; void main(){ if(d<.05) discard; vec3 c=d<1.?mix(vec3(.62,.85,1.),vec3(.2,.55,.95),d):mix(vec3(.2,.55,.95),vec3(.05,.2,.62),min(1.,(d-1.)/2.5)); gl_FragColor=vec4(c,.62+.2*min(1.,d)); }` })
     G.add(new THREE.Mesh(geo, wm))
     const B = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial(), c.a.length), m = new THREE.Matrix4(); B.frustumCulled = false
-    c.a.forEach((q, i) => { const k = Math.min(n - 1, q[1] | 0) * n + Math.min(n - 1, q[0] | 0), s = u * (q[2] === 2 ? 3 : q[2] ? 2 : 1.5); m.makeScale(s, Math.max(.02, q[3] * 3.2 * zs * 1.5), s).setPosition(sx(q[0]), y(k), sx(q[1])); B.setMatrixAt(i, m) }); G.add(B)
+    c.a.forEach((q, i) => { const k = Math.min(n - 1, q[1] | 0) * n + Math.min(n - 1, q[0] | 0), s = u * Math.min(5, Math.max(1.8, Math.sqrt(q[5]) / c.mpp * 6)); m.makeScale(s, Math.max(.02, q[3] * 3.2 * zs * 1.5), s).setPosition(sx(q[0]), y(k), sx(q[1])); B.setMatrixAt(i, m) }); G.add(B)
     this.city.scene.add(G); this.twin = { c, e, hand, dist, occ, depth, mat, B, n, depthAt: this.g.depth, damage: this.g.damage }; this.dirty = true; return this.twin
   }
   record(on) { if (this.twin) { this.twin.mat.uniforms.rec.value = on ? 1 : 0; this.dirty = true } }
   flood(h, ded) { const t = this.twin, D = t.depth.image.data; for (let i = 0; i < D.length; i++) D[i] = t.occ[i] === 255 ? 0 : t.depthAt(h, t.e[i], t.hand[i], t.dist[i]); t.depth.needsUpdate = true; const res = assess(t, h, ded), c = new THREE.Color(); res.ratio.forEach((r, i) => t.B.setColorAt(i, c.set(r <= 0 ? '#e9f3fb' : r < .15 ? '#ffc2d2' : r < .35 ? '#ff5c8a' : '#c0164f'))); t.B.instanceColor.needsUpdate = true; this.dirty = true; let wet = 0, land = 0; for (let i = 0; i < D.length; i++) if (t.occ[i] !== 255) { land++; if (D[i] > .05) wet++ } return { ...res, wet: wet / land, land } }
 }
-// Loss to the sample buildings. Flooding damages the lowest three floors only.
+// Loss to the sample of real buildings: q = [x, y, use, floors, value, footprint m2]. Flooding damages the lowest three floors only.
 export function assess(t, h, ded) {
   const out = { ratio: [], loss: 0, claims: 0, hit: 0, value: 0, depths: [0, 0, 0, 0], type: [0, 0, 0] }
-  for (const q of t.c.a) { const k = Math.min(511, q[1] | 0) * 512 + Math.min(511, q[0] | 0), x = t.occ[k] === 255 ? 0 : (t.depthAt ?? indiaDepth)(h, t.e[k], t.hand[k], t.dist[k]), r = x < .05 ? 0 : Math.min(1, (t.damage ?? indiaDamage)(q[2], x) * (q[5] < 1990 ? 1.15 : 1)) * Math.min(1, 3 / q[3]); out.ratio.push(r); out.value += q[4]; if (r > 0) { out.hit++; out.loss += r * q[4]; out.type[q[2]] += r * q[4]; out.claims += Math.max(0, r - ded) * q[4]; out.depths[x < .5 ? 0 : x < 1 ? 1 : x < 2 ? 2 : 3]++ } }
+  for (const q of t.c.a) { const k = Math.min(511, q[1] | 0) * 512 + Math.min(511, q[0] | 0), x = t.occ[k] === 255 ? 0 : (t.depthAt ?? indiaDepth)(h, t.e[k], t.hand[k], t.dist[k]), r = x < .05 ? 0 : Math.min(1, (t.damage ?? indiaDamage)(q[2], x) ) * Math.min(1, 3 / q[3]); out.ratio.push(r); out.value += q[4]; if (r > 0) { out.hit++; out.loss += r * q[4]; out.type[q[2]] += r * q[4]; out.claims += Math.max(0, r - ded) * q[4]; out.depths[x < .5 ? 0 : x < 1 ? 1 : x < 2 ? 2 : 3]++ } }
   return out
 }

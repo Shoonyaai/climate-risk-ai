@@ -29,7 +29,13 @@ test('the event set reproduces each district\'s fitted rarity of extreme rain', 
   between(over / years, .09, .11, 'share of years above the 1-in-10 level')
   assert.ok(x10 > M.level(d.g5[i], 2))
 })
-test('calibration: England buildings at risk near the Environment Agency count (6.3 million)', () => between(sum(M.atRisk(data, S0, 1000)[3].filter((_, i) => d.nation[i] === 'England')) / 1e6, 5, 7.5, 'million buildings'))
+test('at 1 in 1,000 years today, the buildings at risk in England are exactly the Environment Agency High, Medium and Low counts', () => {
+  const eng = d.nation.map(n => n === 'England'), ea = [0, 1, 2].reduce((t, k) => t + [0, 1, 2].reduce((u, b) => u + sum(d.bR[k][b].filter((_, i) => eng[i])) + sum(d.bC[k][b].filter((_, i) => eng[i])), 0), 0)
+  const model = sum(M.atRisk(data, S0, 1000)[3].filter((_, i) => eng[i])); assert.ok(Math.abs(model / ea - 1) < .01, `${model} vs ${ea}`)
+})
+test('the portfolio sits at real UK postcode centroids and its flood onsets fall inside the EA bands', () => {
+  for (const a of port.a) { assert.ok(a[1] > -8.7 && a[1] < 1.8 && a[2] > 49.8 && a[2] < 60.9); for (const T of a.slice(7)) assert.ok(T === -1 || (T >= 3 && T <= 10000)) }
+})
 test('calibration: insured flood claims near £390m-£550m inland, plus coastal', () => between(fin.aal, 380, 750, 'insured claims £m'))
 test('calibration: 1-in-200 year insured total between £3bn and £8bn', () => between(fin.aep(200), 3000, 8000, '1-in-200 £m'))
 test('AEP sits at or above OEP at every return period', () => { for (const rp of [10, 50, 100, 200]) assert.ok(fin.aep(rp) >= fin.oep(rp) - 1e-6) })

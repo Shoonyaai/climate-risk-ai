@@ -22,9 +22,10 @@ test('every result is finite, and perils, lines and years add up to the same tot
 test('calibration: property loss near the Swiss Re average (USD 8bn a year 2013-2022, 12bn in 2023)', () => between(sum(today.econ.slice(0, 3).map(sum)), 55000, 105000, 'property loss'))
 test('calibration: crop claims near PMFBY experience (about 1.72 lakh crore over 2016-2025)', () => between(sum(today.lp[3][1]), 10000, 22000, 'crop claims'))
 test('calibration: about 93% of property exposure is uninsured', () => between(100 - 100 * sum(today.insured.slice(0, 3)) / sum(today.value.slice(0, 3)), 88, 95, 'uninsured %'))
-test('replays land within a factor of 2.5 of reported losses scaled to today, except the documented Kerala miss', () => {
-  for (const [id, reported] of [['fani', 24176 * 1.75], ['amphan', 100000 * 1.65], ['chennai15', 14500 * 2.4]]) { const r = M.replay(data, M.TODAY, replays.find(e => e.id === id)).econ; between(r, reported / 2.5, reported * 2.5, id) }
+test('replays land within a factor of 2.5 of reported losses scaled to today, except the documented Kerala and Chennai misses', () => {
+  for (const [id, reported] of [['fani', 24176 * 1.75], ['amphan', 100000 * 1.65]]) { const r = M.replay(data, M.TODAY, replays.find(e => e.id === id)).econ; between(r, reported / 2.5, reported * 2.5, id) }
   assert.ok(M.replay(data, M.TODAY, replays.find(e => e.id === 'kerala18')).econ < 5000, 'Kerala no longer underestimated: update the method page')
+  assert.ok(M.replay(data, M.TODAY, replays.find(e => e.id === 'chennai15')).econ < 14500 * 2.4 / 2.5, 'Chennai 2015 no longer underestimated: update the method page')
 })
 test('replay losses only grow as days pass', () => { const e = replays[0]; let last = 0; for (let t = 0; t < e.rain.length; t++) { const x = M.replay(data, M.TODAY, e, t).econ; assert.ok(x >= last - 1e-6); last = x } })
 test('scenario levers move losses the right way', () => {

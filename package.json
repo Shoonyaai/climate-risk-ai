@@ -8,8 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.js",
-    "data": ".venv/bin/python pipeline/fetch.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/build.py",
-    "data:uk": ".venv/bin/python pipeline/fetch_uk.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/build_uk.py"
+    "data": ".venv/bin/python pipeline/fetch.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/buildings.py && .venv/bin/python pipeline/stations.py && .venv/bin/python pipeline/build.py",
+    "data:uk": ".venv/bin/python pipeline/fetch_uk.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/buildings.py && .venv/bin/python pipeline/build_uk.py"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",

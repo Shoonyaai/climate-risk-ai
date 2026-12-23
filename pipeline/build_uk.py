@@ -1,6 +1,8 @@
 """Turn data/raw/uk into the compact files the UK flood demo loads from public/data/uk.
 
-Synthetic parts (building values, the sample portfolio, city buildings, surge parameters) use a fixed seed.
+Everything here comes from real data or is drawn from the distribution of real data (see pipeline/uk_real.py for sources).
+Draws use a fixed seed: postcodes for the sample portfolio, a building's type and age from its LSOA's mix, and where in its
+Environment Agency likelihood band a building's flood onset falls.
 Run: .venv/bin/python pipeline/build_uk.py
 """
 import glob, json, math, pathlib
@@ -11,6 +13,7 @@ from scipy.special import gamma
 from shapely.geometry import shape
 from fetch import RAW as ROOT, tile
 from fetch_uk import BOX, CITIES, GAUGES, TIDE, points
+import uk_real as U
 
 RAW = ROOT / "uk"; OUT = ROOT.parents[1] / "public/data/uk"; OUT.mkdir(parents=True, exist_ok=True)
 ROOT_S2 = pathlib.Path(__file__).resolve().parents[1] / "data/raw/s2"
@@ -85,16 +88,64 @@ valley = np.exp(-relief / 12) * (.45 + .55 * np.exp(-driv / 6)) * np.exp(-pos / 
 idx = np.arange(1, N + 1); sel = lambda a, fn: np.asarray(fn(a, ids, idx))
 D["elev"] = sel(dem, ndi.median); D["coast"] = sel(dsea, ndi.minimum)
 lowland = ((dem < 5) & (dsea < 12) & (ids > 0)).astype(float)
-# Shares of buildings, before defences. Scaled so England matches the Environment Agency's 2024 national assessment:
-# 2.4 million properties at risk from rivers or the sea and 4.6 million from surface water, of about 26 million.
-D["fp"] = np.clip(sel(valley, ndi.mean) * (.6 + .8 * D.urban), .004, .5)
-D["low"] = np.where(D.coast < 4, np.clip(sel(lowland, ndi.mean) * 1.6, .002, .6), 0)
-D["sw"] = np.clip(.06 + .16 * D.urban + .5 * sel(np.exp(-relief / 25), ndi.mean) * .1, .05, .32)
+# Terrain proxies for flood exposure. Used only to fill in Wales, Scotland and Northern Ireland, which have no open
+# postcode-level flood counts: each is scaled so that, across England, it reproduces the Environment Agency's counts.
+D["tf"] = np.clip(sel(valley, ndi.mean) * (.6 + .8 * D.urban), .004, .5)
+D["tl"] = np.where(D.coast < 4, np.clip(sel(lowland, ndi.mean) * 1.6, .002, .6), 0)
+D["ts"] = np.clip(.06 + .16 * D.urban + .5 * sel(np.exp(-relief / 25), ndi.mean) * .1, .05, .32)
 eng = (D.nation == "England").values
-def scale(col, target, top):
-    w = D["pop"][eng] / 2.36; k = target / float((D[col][eng] * w).sum()); D[col] = np.clip(D[col] * k, 0, top); return k
-# The model floods a share of each zone that grows with water depth, so zones are sized at about twice the 1-in-1000 footprint.
-print("scale fp", round(scale("fp", 3.4e6, .8), 2), "low", round(scale("low", 4.5e6, .95), 2), "sw", round(scale("sw", 15e6, .75), 2))
+
+# ---------- real building stock ----------
+def mode(keys, vals):                                       # most common value per key
+    t = pd.DataFrame({"k": keys, "v": vals}).groupby(["k", "v"]).size().reset_index(name="n").sort_values("n").drop_duplicates("k", keep="last")
+    return pd.Series(t.v.values, index=t.k.values)
+pc = U.onspd(); X, Y = px(pc.lon.values, pc.lat.values); ok = (X >= 0) & (X < W) & (Y >= 0) & (Y < H)
+li = np.full(len(pc), -1); li[ok] = ids[Y[ok].astype(int), X[ok].astype(int)] - 1; pc["i"] = li
+lad_of = mode(pc.lad26cd[li >= 0].values, li[li >= 0]); pc.loc[pc.i < 0, "i"] = pc.lad26cd.map(lad_of).fillna(-1).astype(int)   # centroids on a coastal pixel
+pc = pc[pc.i >= 0].reset_index(drop=True); print(len(pc), "live postcodes placed")
+lsoa_of = mode(pc.lsoa21cd.values, pc.i.values); pc_i = pd.Series(pc.i.values, index=pc.pcds.values); pre_i = mode(pc.pcds.str[:-1].values, pc.i.values)
+pcs_per_lad = np.bincount(pc.i[pc.usrtypind == 0], minlength=N)
+hl, per = U.homes_lsoa(); hl["i"] = lsoa_of.reindex(hl.index).values; hl = hl[hl.i.notna()]
+byT = hl.groupby("i")[U.HOME_TYPES].sum().reindex(range(N)).fillna(0)
+ew = D.nation.isin(["England", "Wales"]).values
+floor_home = float((hl[U.HOME_TYPES] * pd.Series(U.FLOOR_M2)).sum(1).sum() / hl[U.HOME_TYPES].values.sum())
+D["homes"] = np.where(ew, byT.sum(1), D["pop"] / np.where(D.nation == "Scotland", 2.12, 2.5))   # NRS 2023 and NISRA average household size
+D["floor_res"] = np.where(ew, (byT * pd.Series(U.FLOOR_M2)).sum(1), D.homes * floor_home)
+cnt, fs, ncount = U.business_lad(); m = lambda ser: ser.groupby(ser.index.map(lad_of)).sum().reindex(range(N)).fillna(0).values
+fs_com, fs_ind, nres = m(fs.retail + fs.office + fs.other), m(fs.industry), m(cnt)
+rate = lambda a: a[ew].sum() / D["pop"][ew].sum() * D["pop"]
+D["nonres"] = np.where(ew, nres, rate(nres)); D["fs_com"] = np.where(ew, fs_com, rate(fs_com)); D["fs_ind"] = np.where(ew, fs_ind, rate(fs_ind))
+# GEM replacement cost of buildings (structure, not contents) by nation, US$ 2021 -> GBP at 0.727, then +20% for UK rebuild costs since 2021 (BCIS).
+GBP = .727 * 1.20; G = U.gem()["United_Kingdom"].set_index(["NAME_1", "OCCUPANCY"])["BLDG_REPL_COST_USD"] * GBP / 1e6
+COST = {}; D["vres"] = 0.; D["vcom"] = 0.
+for nat in NATION.values():
+    k = (D.nation == nat).values
+    D.loc[k, "vres"] = G[nat, "RES"] * D.floor_res[k] / D.floor_res[k].sum()
+    D.loc[k, "vcom"] = G[nat, "COM"] * D.fs_com[k] / D.fs_com[k].sum() + G[nat, "IND"] * D.fs_ind[k] / D.fs_ind[k].sum()
+    COST[nat] = [G[nat, "RES"] * 1e6 / D.floor_res[k].sum(), G[nat, "COM"] * 1e6 / D.fs_com[k].sum(), G[nat, "IND"] * 1e6 / D.fs_ind[k].sum()]   # GBP per m2
+print("homes", round(D.homes.sum() / 1e6, 1), "m; business", round(D.nonres.sum() / 1e6, 2), "m; value", round(D.vres.sum() / 1e6, 2), "+", round(D.vcom.sum() / 1e6, 2), "GBP tn; cost/m2", {k: [round(x) for x in v] for k, v in COST.items()})
+
+# ---------- Environment Agency flood likelihood bands ----------
+# Rivers and sea: properties in each band, by postcode (High > 1 in 30 a year, Medium 1 in 30-100, Low 1 in 100-1,000, Very low < 1 in 1,000).
+# Surface water: the search tool counts addresses by their worst band from any source; the part beyond rivers and sea is surface water.
+code, cntpc, rr, rn = U.ea_rivers_sea(); full = pd.Series(code).map(pc_i); part = pd.Series(code).str.rstrip("*").map(pre_i)
+ri = full.fillna(part).fillna(-1).astype(int).values; print("rivers and sea postcodes placed:", round((ri >= 0).mean() * 100, 1), "%")
+bR = np.zeros((3, 4, N)); bC = np.zeros((3, 4, N))
+for b in range(4): bR[0, b] = np.bincount(ri[ri >= 0], rr[ri >= 0, b], N); bC[0, b] = np.bincount(ri[ri >= 0], rn[ri >= 0, b], N)
+acode, aband = U.ea_all(); ai = pd.Series(acode).map(pc_i).fillna(-1).astype(int).values
+comb = np.stack([np.bincount(ai[ai >= 0], aband[ai >= 0, b], N) for b in range(3)])
+cum = lambda a: np.cumsum(a, 0); rs = bR[0, :3] + bC[0, :3]
+sw = np.diff(np.maximum.accumulate(np.maximum(cum(comb) - cum(rs), 0), 0), axis=0, prepend=0)
+hs = D.homes.values / (D.homes.values + D.nonres.values); bR[1, :3] = sw * hs; bC[1, :3] = sw * (1 - hs)
+cf = np.where(D.coast < 4, D.tl / np.maximum(D.tf + D.tl, 1e-9), 0)        # share of rivers-and-sea risk that is the sea, from terrain
+bR[2], bC[2] = bR[0] * cf, bC[0] * cf; bR[0], bC[0] = bR[0] * (1 - cf), bC[0] * (1 - cf)
+allb = (D.homes + D.nonres).values; proxy = [D.tf.values, D.ts.values, D.tl.values]
+for k in range(3):                                          # outside England: terrain proxy scaled to England's counts, band by band
+    for b in range(4):
+        tot = bR[k, b] + bC[k, b]; a = tot[eng].sum() / max(1e-9, (proxy[k] * allb)[eng].sum()); est = a * proxy[k] * allb
+        bR[k, b] = np.where(eng, bR[k, b], est * hs); bC[k, b] = np.where(eng, bC[k, b], est * (1 - hs))
+print("England, thousands in High/Medium/Low/Very low:", {s_: (bR[k] + bC[k])[:, eng].sum(1).round(-3) // 1000 for k, s_ in enumerate(("river", "surface", "coast"))})
+D["est"] = (~eng).astype(int)
 
 # ---------- rain: NASA POWER daily, one 0.5 degree cell per district ----------
 def gev_fit(X, prior=.1):
@@ -141,23 +192,21 @@ LL = {"Newlyn": (-5.543, 50.103), "Portsmouth": (-1.111, 50.802), "Dover": (1.32
       "Immingham": (-.187, 53.63), "North Shields": (-1.44, 55.007), "Aberdeen": (-2.077, 57.144), "Wick": (-3.086, 58.441), "Lerwick": (-1.14, 60.154),
       "Millport": (-4.906, 55.75), "Belfast": (-5.917, 54.6), "Heysham": (-2.92, 54.032), "Liverpool": (-3.0, 53.4), "Holyhead": (-4.62, 53.314),
       "Milford Haven": (-5.052, 51.707), "Hinkley Point": (-3.131, 51.211)}
-# Gumbel scale of yearly maximum sea level, metres. Assumed from the published pattern: largest in the southern North Sea
-# and the Bristol Channel, smallest in the west and the islands. Not fitted to gauge records.
-SIG = {"Newlyn": .12, "Portsmouth": .14, "Dover": .2, "Sheerness": .26, "Lowestoft": .26, "Immingham": .23, "North Shields": .18, "Aberdeen": .16,
-       "Wick": .15, "Lerwick": .13, "Millport": .17, "Belfast": .13, "Heysham": .2, "Liverpool": .2, "Holyhead": .15, "Milford Haven": .14, "Hinkley Point": .24}
+# Storm tide (surge plus tide) for return periods 1 to 1,000 years at the nearest COAST-RP point to each gauge, metres above mean sea level.
+cx_, cy_, clv, CRP = U.coast_rp()
+def tide_curve(lo, la):
+    dd = np.hypot((cx_ - lo) * math.cos(math.radians(la)), cy_ - la); j_ = int(np.argmin(dd)); return R(clv[j_], 2), round(float(dd[j_]) * 111, 1)
 sl = {}
 for nm, i in TIDE.items():
     q = {x["scenario"]: x for x in json.load(open(RAW / f"ar6/{i}.json")) if x["process"] == "total" and x["confidence"] == "medium"}
     k = [q["ssp245"]["year"].index(float(y)) for y in (2030, 2050, 2070, 2090)]
     h = [l.split(";") for l in (RAW / f"psmsl/{i}.txt").read_text().splitlines()] if (RAW / f"psmsl/{i}.txt").exists() else []
     h = [(int(a[0]), int(a[1])) for a in h if len(a) > 1 and int(a[1]) > 0]; tr = round(float(np.polyfit(*zip(*h), 1)[0]), 2) if len(h) > 15 else None
-    sl[nm] = dict(ll=LL[nm], sig=SIG[nm], trend=tr, years=len(h), proj=[[[q[f"ssp{s}"][f"height_{p}"][j] for p in (17, 50, 83)] for j in k] for s in SSPS])
+    curve, km = tide_curve(*LL[nm]); sl[nm] = dict(ll=LL[nm], rpl=curve, km=km, trend=tr, years=len(h), proj=[[[q[f"ssp{s}"][f"height_{p}"][j] for p in (17, 50, 83)] for j in k] for s in SSPS])
 gn = list(sl); gauge = [int(np.argmin([math.hypot(sl[g]["ll"][0] - x, sl[g]["ll"][1] - y) for g in gn])) for x, y in zip(D.lon, D.lat)]
-coastal = D.low.values > 0; ci = np.where(coastal)[0]
+coastal = (bR[2] + bC[2]).sum(0) > 0; ci = np.where(coastal)[0]
 xy = np.c_[D.lon[ci] * 111 * np.cos(np.radians(55)), D.lat[ci] * 111]; dist = np.hypot(*(xy[:, None] - xy[None]).transpose(2, 0, 1))
 ev, evec = np.linalg.eigh(np.exp(-dist / 320)); top = np.argsort(ev)[::-1][:K]; LC = np.zeros((N, K)); LC[ci] = evec[:, top] * np.sqrt(ev[top]) * .95
-london = D.code.str.startswith("E09").values
-sopR = np.round(5 + 95 * D.urban ** .8); sopC = np.where(london, 1000, np.round(50 + 150 * D.urban))     # standard of protection, years
 gl = []
 for k, (la, lo) in GAUGES.items():
     p = RAW / f"glofas/{k}.json"
@@ -165,31 +214,59 @@ for k, (la, lo) in GAUGES.items():
     q = json.load(open(p))["daily"]; s_ = pd.Series(q["river_discharge"], pd.to_datetime(q["time"])).astype(float); am = s_.groupby(s_.index.year).max().dropna()
     gl.append(dict(n=k, ll=[lo, la], m=R(s_.groupby(s_.index.month).mean(), 0), gev=R(gev_fit(am.values[None])[0], 3), max=round(am.max()), ymax=int(am.idxmax())))
 
-# ---------- synthetic building stock ----------
-REB = {"England": 205, "Wales": 180, "Scotland": 190, "Northern Ireland": 165}     # mean rebuild cost per home, £ thousand
-D["homes"] = D["pop"] / 2.36
-D["vres"] = D.homes * D.nation.map(REB) * np.where(london, 1.35, 1) * rng.lognormal(0, .08, N) / 1e3          # £ million
-D["nonres"] = D.homes * (.045 + .05 * D.urban); D["vcom"] = D.vres * (.42 + .5 * D.urban) * rng.lognormal(0, .15, N)
+# ---------- districts out ----------
 d = {k: D[k].tolist() for k in ("code", "name", "nation")}
-for k, n in dict(lon=3, lat=3, area=0, pop=0, homes=0, nonres=0, urban=3, elev=0, coast=1, fp=4, low=4, sw=4, vres=0, vcom=0).items(): d[k] = R(D[k], n)
-d |= dict(g1=R(g1, 3), g5=R(g5, 3), g10=R(g10, 3), cmip=cmip, warm=R(warm, 2), gauge=gauge, sopR=sopR.tolist(), sopC=sopC.tolist(), mr=R(mr, 0),
+for k, n in dict(lon=3, lat=3, area=0, pop=0, homes=0, nonres=0, urban=3, elev=0, coast=1, vres=0, vcom=0, est=0).items(): d[k] = R(D[k], n)
+d |= dict(g1=R(g1, 3), g5=R(g5, 3), g10=R(g10, 3), cmip=cmip, warm=R(warm, 2), gauge=gauge, mr=R(mr, 0), bR=np.round(bR).astype(int).tolist(), bC=np.round(bC).astype(int).tolist(),
           L5=np.round(L5 * 1000).astype(int).tolist(), L1=np.round(L1 * 1000).astype(int).tolist(), LC=np.round(LC * 1000).astype(int).tolist(), sea=sl, rivers=gl)
 dump("lads.json", d)
 
-# ---------- a sample portfolio of 2,500 buildings (synthetic) ----------
-TYPES = ["Detached", "Semi-detached", "Terraced", "Flat block", "Office", "Shop", "Warehouse"]
-VAL = [330, 230, 170, 1400, 2600, 900, 1800]                                          # mean rebuild value, £ thousand
-w = (D.homes ** .85).values; lad = rng.choice(N, 2500, p=w / w.sum()); A = []
-pix = {i: np.argwhere(ids == i + 1) for i in set(lad)}
-for n, i in enumerate(lad):
-    u = D.urban[i]; ty = int(rng.choice(7, p=np.array([.30 - .2 * u, .3 - .08 * u, .22 + .06 * u, .06 + .12 * u, .03 + .04 * u, .05 + .04 * u, .04 + .02 * u]) / 1))
-    yb = int(np.clip(rng.choice([1890, 1930, 1960, 1985, 2005, 2016]) + rng.integers(-12, 13), 1850, 2025))
-    zone = [rng.random() < min(.95, D.fp[i] * 2.2), rng.random() < min(.95, D.sw[i] * 1.2), rng.random() < min(.95, D.low[i] * 1.5)]
-    P = pix[i]; vr = valley[P[:, 0], P[:, 1]]; q = P[rng.choice(len(P), p=(vr + 1e-3) / (vr + 1e-3).sum())] if zone[0] else P[rng.integers(len(P))]
-    thr = round(float(np.clip(rng.normal(.18 if yb < 2009 else .3, .08), .02, .6)), 2)    # floor height above ground, newer homes built higher
-    A.append([int(i), round(LON0 + (q[1] + rng.random()) / PPD, 4), round(LAT1 - (q[0] + rng.random()) / PPD, 4), ty, yb, round(VAL[ty] * rng.lognormal(0, .3)), thr,
-              round(2 * math.sqrt(rng.random()), 2) if zone[0] else -1, round(.6 * math.sqrt(rng.random()), 2) if zone[1] else -1, round(2 * math.sqrt(rng.random()), 2) if zone[2] else -1])  # height in the zone, density 2h/H^2 as in the model
-dump("portfolio.json", dict(types=TYPES, cols=["lad", "lon", "lat", "type", "built", "value_k", "floor_m", "river_m", "surface_m", "coast_m"], a=A))
+# ---------- sample portfolio: 2,500 real postcodes ----------
+# Homes at residential postcodes, businesses at large-user postcodes, both drawn at random from the ONS Postcode Directory.
+# A building's flood band is drawn from its postcode's Environment Agency counts (outside England, its district's estimated mix);
+# its flood onset falls at random within the band; type and age are drawn from its LSOA's Council Tax mix.
+rng = np.random.default_rng(7)
+TYPES = ["Detached", "Semi-detached", "Terraced", "Flat", "Bungalow", "Office", "Shop", "Warehouse"]
+BAND_RP = [(3, 30), (30, 100), (100, 1000), (1000, 10000)]
+rs_pc = dict(zip(code, range(len(code)))); al_pc = dict(zip(acode, range(len(acode))))
+pctot = np.where(pcs_per_lad > 0, allb / np.maximum(pcs_per_lad, 1), 15)      # addresses per residential postcode, by district
+nat_mix = hl[U.HOME_TYPES].sum().values; nat_mix = nat_mix / nat_mix.sum(); nat_per = per.sum().values; nat_per = nat_per / nat_per.sum()
+per_years = [U.period_years(c) for c in per.columns]
+avg_m2 = {"Office": float(fs.office.sum() / ncount["offices"]), "Shop": float(fs.retail.sum() / ncount["retail"]), "Warehouse": float(fs.industry.sum() / ncount["industry"])}
+def band_probs(pcode, i, home):
+    out = np.zeros((3, 4))
+    if eng[i]:
+        r = rs_pc.get(pcode); r = r if r is not None else rs_pc.get(pcode[:-1] + "*")
+        if r is not None: rp_ = (rr[r] if home else rn[r]) / max(1, cntpc[r]); out[2] = rp_ * cf[i]; out[0] = rp_ * (1 - cf[i])
+        a_ = al_pc.get(pcode)
+        if a_ is not None:
+            rs_c = np.cumsum((rr[r] + rn[r])[:3]) if r is not None else np.zeros(3)
+            out[1, :3] = np.diff(np.maximum.accumulate(np.maximum(np.cumsum(aband[a_]) - rs_c, 0)), prepend=0) / pctot[i]
+    else:
+        for k in range(3): out[k] = (bR[k, :, i] + bC[k, :, i]) / allb[i]
+    return np.clip(out, 0, 1)
+A = []
+for home, rows in ((True, pc[pc.usrtypind == 0].sample(2150, random_state=7)), (False, pc[pc.usrtypind == 1].sample(350, random_state=8))):
+    for r in rows.itertuples():
+        i = int(r.i); nat = D.nation[i]; Ts = [-1, -1, -1]
+        pr = band_probs(r.pcds, i, home)
+        for k in range(3):
+            u = rng.random(); c_ = np.cumsum(pr[k])
+            b = int(np.searchsorted(c_, u, side="right"))
+            if b < 4: lo, hi = BAND_RP[b]; Ts[k] = round(float(math.exp(rng.uniform(math.log(lo), math.log(hi)))), 1)
+        if home:
+            mix = hl.loc[r.lsoa21cd, U.HOME_TYPES].values if r.lsoa21cd in hl.index else nat_mix * 0
+            mix = mix / mix.sum() if mix.sum() > 0 else nat_mix; ty_ = U.HOME_TYPES[rng.choice(5, p=mix)]; t = ["house_detached", "house_semi", "house_terraced", "flat_mais", "bungalow"].index(ty_)
+            pm = per.loc[r.lsoa21cd].values if r.lsoa21cd in per.index else nat_per * 0; pm = pm / pm.sum() if pm.sum() > 0 else nat_per
+            y0, y1 = per_years[rng.choice(len(pm), p=pm)]; built = int(rng.integers(y0, y1 + 1)); value = U.FLOOR_M2[ty_] * COST[nat][0]
+            floor = .3 if built >= 2009 else .15            # threshold above ground; post-2009 guidance raises new homes in flood zones
+        else:
+            sh = np.array([fs.office.get(D.code[i], 0), fs.retail.get(D.code[i], 0), fs.industry.get(D.code[i], 0)], float) / np.array(list(avg_m2.values()))
+            sh = sh / sh.sum() if sh.sum() > 0 else np.array([ncount["offices"], ncount["retail"], ncount["industry"]], float) / sum((ncount["offices"], ncount["retail"], ncount["industry"]))
+            t = 5 + int(rng.choice(3, p=sh)); built = 0; value = avg_m2[TYPES[t]] * COST[nat][2 if t == 7 else 1]; floor = .1
+        A.append([i, round(r.lon, 5), round(r.lat, 5), t, built, round(value / 1e3), floor, *Ts])
+print("portfolio at risk by source:", [sum(a[7 + k] > 0 for a in A) for k in range(3)])
+dump("portfolio.json", dict(types=TYPES, cols=["lad", "lon", "lat", "type", "built", "value_k", "floor_m", "river_T", "surface_T", "coast_T"], a=A))
 
 # ---------- past events: real daily rain on today's buildings ----------
 EV = [("summer07", "Summer floods", 2007, "2007-06-13", "2007-07-25"), ("cumbria09", "Cumbria floods", 2009, "2009-11-15", "2009-11-22"),
@@ -206,6 +283,7 @@ for key, title, y, a, b in EV:
 dump("replays.json", reps)
 
 # ---------- city twins ----------
+from city_bld import city_buildings
 def occurrence(p): a = np.asarray(Image.open(p).convert("RGBA")).astype(float); return np.repeat(np.where(a[..., 3] > 0, np.clip(1 - a[..., 0] / 255, .01, 1), 0)[..., None], 3, 2)
 cities = []
 for nm, (lon, lat, kind, gname) in CITIES.items():
@@ -230,13 +308,7 @@ for nm, (lon, lat, kind, gname) in CITIES.items():
         ii = ndi.distance_transform_edt(~main_, return_distances=False, return_indices=True); rel_ = np.maximum(es - ndi.median_filter(es, 3)[tuple(ii)], 0)
     rgpng(np.maximum(es + 5, 0) * 20, f"dem_{nm}.png")                              # stored 5 m up so land below sea level survives
     Image.fromarray(np.dstack([np.clip(rel_ * 10, 0, 255), np.clip(dw, 0, 255), np.where(water, 255, np.clip(occ * 250, 0, 250))]).astype("u1")).save(OUT / f"hyd_{nm}.png", optimize=True)
-    sat = (a.max(2) - a.min(2)) / np.maximum(a.max(2), 1); built = np.clip(1 - sat * 2.4, 0, 1) * np.clip((lum - 50) / 60, 0, 1); built = ndi.gaussian_filter(built, 1.5); built[water | (es > 150)] = 0
-    yy, xx = np.mgrid[:512, :512]; rc = np.hypot(yy - 256, xx - 256); p = (built ** 2.2 * np.exp(-(rc / 230) ** 2)).ravel(); kk = rng.choice(512 * 512, 2200, replace=False, p=p / p.sum())
-    B = []
-    for q in kk:
-        y, x = divmod(int(q), 512); core = math.exp(-rc[y, x] / 110); ty = int(rng.choice(3, p=[.74 - .2 * core, .16 + .24 * core, .1 - .04 * core]))
-        fl = int(np.clip(rng.lognormal([.75, 1.1, .3][ty] + (1.1 if nm == "London" else .5) * core, .5), 1, 40)); area = rng.lognormal([4.4, 6.0, 7.4][ty], .5)
-        B.append([round(x + rng.random(), 1), round(y + rng.random(), 1), ty, fl, round(area * min(fl, 8) * [2000, 2600, 1300][ty] / 1e6, 3), int(np.clip(rng.choice([1900, 1935, 1965, 1990, 2012]) + rng.integers(-15, 15), 1850, 2025))])
+    B = city_buildings(nm, lon, lat, COST[D.nation[int(ids[int(px(lon, lat)[1]), int(px(lon, lat)[0])]) - 1]], 1e6)
     mpp = 156543.03 * math.cos(math.radians(lat)) / 2 ** 11; x, y = px(lon, lat); v = ids[int(y), int(x)]; dd = int(v) - 1 if v else int(np.argmin(np.hypot(D.lon - lon, D.lat - lat)))
     cities.append(dict(n=nm, ll=[lon, lat], kind=kind, mpp=round(mpp, 1), d=dd, gauge=gname, a=B)); print(nm, "water", round(water.mean(), 2), "district", D.name[dd])
 dump("cities.json", cities)
