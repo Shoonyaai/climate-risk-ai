@@ -18,7 +18,7 @@ function grid(w, h, sx, sz, y) { // regular height grid in world units, centred 
 
 export class Stage {
   constructor(host, labels, base, geo = INDIA) {
-    this.g = geo = { ...INDIA, ...geo }; this.host = host; this.labelBox = labels; this.url = n => new URL(`data/${n}`, base).href
+    this.g = geo = { ...INDIA, ...geo }; this.host = host; this.labelBox = labels; this.url = n => new URL(`data/${n}${typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__}`, base).href
     this.X = lon => (lon - geo.cx) * geo.kx * geo.s; this.Z = lat => (geo.cz - lat) * geo.s
     this.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.setClearColor(SEA); host.append(this.r.domElement)
     this.india = this.view(38, geo.cam[0], geo.cam[1], 4, 90); this.city = this.view(38, [0, 8.5, 9.5], [0, 0, .5], 1.5, 30); this.on = this.india
