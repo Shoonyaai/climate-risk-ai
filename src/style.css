@@ -49,3 +49,5 @@ table.heat td.n{color:#fff;font-weight:500;border-bottom:2px solid var(--panel)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:14px}.card{background:var(--panel);border-radius:8px;padding:16px 18px 18px;min-width:0}.card>h3:first-child{margin-top:0}
 @media(max-width:940px){#app.wide{display:flex}#app.wide #dash{order:-1}#dash{padding:16px}.cards{grid-template-columns:1fr}}
 .disclaimer{margin-left:auto;font-size:13px;color:var(--soft)}@media(max-width:1180px){.disclaimer{display:none}}
+
+button.link{background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;font:inherit}button.link:hover{text-decoration-color:var(--sky)}

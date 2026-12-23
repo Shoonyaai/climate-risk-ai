@@ -5,6 +5,8 @@ import * as K from '../risk.js'
 import { esc, sum, pct, signed } from '../format.js'
 import { PERIL, TODAY, SCEN, bars, pairs, line, legend, showTip, hideTip } from '../charts.js'
 import { methodHtml } from './method.js'
+import { assetView } from '../assetview.js'
+import { DESIGN, DESIGN_NOTE } from '../assets.js'
 
 const $ = id => document.getElementById(id), base = new URL('./', document.baseURI).href
 const GB = (x, n = 0) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: n, minimumFractionDigits: n })
@@ -15,8 +17,8 @@ const num = GB
 const RAMP = ['#4a4468', '#6b4c78', '#904f82', '#b65489', '#dc5f8d', '#f98fa8', '#ffd3da'], GRADE_C = [RAMP[0], RAMP[2], RAMP[3], RAMP[4], RAMP[6]]
 const LAD_CUTS = [.001, .003, .007, .015], ASSET_CUTS = [.001, .01, .05, .2]   // expected yearly loss, % of value
 const GEO = { lon0: -8.8, lon1: 2, lat0: 49.8, lat1: 61, kx: .568, cx: -3.4, cz: 55.4, s: 2.6, ex: 7e-4, prefix: 'uk/', images: ['bluemarble'], cam: [[0, 34, 16], [0, 0, 1.2]], depth: cellDepth, damage: M.damage, demOffset: 5, maxCol: 3.2, colW: .16 }
-const state = { p: { ...M.DEFAULTS }, metric: 'ratio', image: '', layers: { columns: true, rivers: true, assets: false }, sel: -1, asset: -1, city: 'York', rp: 100, source: 'both', defended: true, record: false, event: 'summer07', sev: 0, stressClimate: false, filter: 'all' }
-let d, data, port, cities, events, stage, base0, sim, sim0, fin, fin0, S, S0, view = 'map', twin, grid = null, measures = null, values = []
+const state = { p: { ...M.DEFAULTS }, metric: 'ratio', image: '', layers: { columns: true, rivers: true, assets: false }, sel: -1, asset: -1, city: 'York', rp: 100, source: 'both', defended: true, record: false, event: 'summer07', sev: 0, stressClimate: false, filter: 'all', acls: -1, adist: -1, aid: -1 }
+let d, data, port, cities, events, AV, stage, base0, sim, sim0, fin, fin0, S, S0, view = 'map', twin, grid = null, measures = null, values = []
 
 // ---------- worker ----------
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.postMessage({ base })
@@ -98,7 +100,7 @@ document.addEventListener('click', e => {
   if (t.set) { state.p[t.set] = +t.val; left(); change() } else if (t.pre) { Object.assign(state.p, t.pre === 'today' ? M.TODAY : { ...M.DEFAULTS, ...PRE[t.pre][1] }); left(); change() }
   else if (t.city) { state.city = t.city; state.source = city().kind === 'river' ? 'rain' : 'both'; openCity() } else if (t.rp) { state.rp = +t.rp; left(); render() } else if (t.src) { state.source = t.src; left(); render() } else if (t.def) { state.defended = t.def === 'true'; left(); render() }
   else if (t.event) { state.event = t.event; if (t.event === 'surge' && !state.sev) state.sev = 200; left(); render() } else if (t.sev) { state.sev = +t.sev; left(); render() } else if (t.sc) { state.stressClimate = t.sc === '1'; left(); render() }
-  else if (t.d) { if (view === 'dashboard') { state.sel = +t.d; location.hash = 'map'; setTimeout(() => pickDistrict(+t.d, true), 50) } else pickDistrict(+t.d, true) } else if (t.a) pickAsset(+t.a, true); else if (t.f) { state.filter = t.f; render() } else if (t.cam) t.cam === 'home' ? stage.home() : stage.zoom(t.cam === 'in' ? .75 : 1.33)
+  else if (t.d) { if (view === 'dashboard') { state.sel = +t.d; location.hash = 'map'; setTimeout(() => pickDistrict(+t.d, true), 50) } else pickDistrict(+t.d, true) } else if (t.a) pickAsset(+t.a, true); else if (t.f) { state.filter = t.f; render() } else if (t.ac) { state.acls = +t.ac; state.aid = -1; render() } else if (t.x) pickReal(+t.x, true); else if (t.ad) { state.adist = +t.ad; stage.select(-1); render() } else if (t.cam) t.cam === 'home' ? stage.home() : stage.zoom(t.cam === 'in' ? .75 : 1.33)
   save()
 })
 
@@ -212,6 +214,32 @@ ${fit ? `<h3>Adaptation for this building</h3><div class="scroll"><table><tr><th
 <p class="note">A real postcode${home ? ', with type and age drawn from its area\'s Council Tax records' : ''}. Its flood band is drawn from the Environment Agency's counts for the postcode, and its onset at random within that band, so it stands for a typical building there, not a known address. Value: typical floor area for the type times GEM rebuild cost per m². Floor height: 0.15 m, or 0.3 m from 2009.</p>`
 }
 
+
+// ---------- real assets ----------
+const SRC_EA = ['Rivers and sea', 'Coast', 'Surface water'], SRC_AQ = ['River', 'Coast', 'Surface water']
+function makeAV(A) {
+  return assetView({
+    A, money: gbp, num, pct, where, delta, badge, gradeC: GRADE_C, gradeNote: K.GRADE_NOTE, grade: x => K.grade(x, ASSET_CUTS), unit: '£1m', per: x => `£${num(x * 1e6)}`,
+    district: i => `${d.name[i]}, ${d.nation[i]}`, srcName: (a, s) => (a[9] ? SRC_EA : SRC_AQ)[s],
+    eaText: "Environment Agency maps at the asset, England; the rest from WRI Aqueduct's 1 km maps",
+    optFor: (a, Sx) => { const i = a[5], up = Sx.up, rp = (k, T) => M.returnPeriod(Sx.g[k][i], M.level(Sx.g0[k][i], T))
+      return { rps: A.rps, kind: A.kind[a[1]], dmg: M.damage, shift: [T => up[0] * rp(0, T), T => up[2] * T, T => up[1] * rp(1, T)], add: [0, Sx.c.slr[i], 0], protect: DESIGN(a) ? [DESIGN(a), DESIGN(a), 0] : a[9] ? [0, 0, 0] : [100, 100, 0] } },
+    sizeText: a => a[1] === 8 ? `${num(a[7])} MW` : a[7] ? `${num(a[7])} m² footprint, ${a[8]} floor${a[8] > 1 ? 's' : ''}` : '',
+    valueNote: a => a[1] === 8 ? 'capacity × IEA cost per kW' : a[7] ? 'floor area × GEM cost per m²' : 'built volume on site × GEM cost per m²',
+    hazardNote: a => (DESIGN(a) ? `${DESIGN_NOTE(a)[0].toUpperCase() + DESIGN_NOTE(a).slice(1)}, so only rarer water counts. ` : '') + (a[9] ? "Depths from the Environment Agency's own flood maps at this point: the band (1 in 30 or more often, 1 in 100, 1 in 1,000, rarer) in which water passes 0, 0.2, 0.3, 0.6, 0.9 and 1.2 m. They include defences. Return periods between are interpolated. Climate change moves the return periods with the district's projected rain; sea level rise is not added to the EA's combined river and sea map."
+      : "Depths from WRI Aqueduct Floods at about 1 km: river (GLOFRIS) and coastal maps, which leave out defences, so water below the 1-in-100-year level is assumed held back. Surface water is not mapped outside England. Climate change moves river return periods with the district's projected rain and raises coastal water by projected sea level rise. A 1 km cell is coarse: an asset on higher ground in a flooded cell will show water it may not get."),
+    registerNote: "Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × GEM rebuild cost for the use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × IEA cost per kW. Buildings are a random sample, the others close to complete.",
+  })
+}
+function renderAssets() {
+  if (!AV) return
+  stage.paint(d.name.map(() => '#2d4a67')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.select(state.adist)
+  const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#2d4a67'), 6)
+  if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
+  $('foot').innerHTML = gradeKey(ASSET_CUTS, 'Asset rating: expected yearly flood loss as a share of value', 'Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them')
+}
+function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }
+
 // ---------- cities ----------
 async function openCity() { left(); $('right').innerHTML = `<h2>${state.city}</h2><p class="note">Loading terrain and satellite image</p>`; $('foot').innerHTML = ''; const t = await stage.loadCity(city()); if (!t) return; twin = t; if (view === 'cities') { stage.home(); render() } }
 function renderCity() {
@@ -253,10 +281,10 @@ function bar() {
 $('mapbar').addEventListener('change', e => { const t = e.target; if (t.id === 'metric') { if (t.value.startsWith('img:')) state.image = t.value.slice(4); else { state.image = ''; state.metric = t.value } } else if (t.id === 'l-record') state.record = t.checked; else state.layers[t.id.slice(2)] = t.checked; save(); render() })
 function render() {
   if (!sim) return
-  if (view === 'map') { paintMap(); rightMap() } else if (view === 'portfolio') { paintMap(); rightPortfolio() } else if (view === 'dashboard') { risk100 = M.atRisk(data, S, 100); dashboard() } else if (view === 'cities') renderCity(); else if (view === 'stress') renderStress()
+  if (view === 'map') { paintMap(); rightMap() } else if (view === 'portfolio') { paintMap(); rightPortfolio() } else if (view === 'assets') renderAssets(); else if (view === 'dashboard') { risk100 = M.atRisk(data, S, 100); dashboard() } else if (view === 'cities') renderCity(); else if (view === 'stress') renderStress()
 }
 function route() {
-  const h = location.hash.slice(1) || 'map'; view = ['map', 'dashboard', 'portfolio', 'cities', 'stress', 'method'].includes(h) ? h : 'map'; hideTip()
+  const h = location.hash.slice(1) || 'map'; view = ['map', 'dashboard', 'portfolio', 'assets', 'cities', 'stress', 'method'].includes(h) ? h : 'map'; hideTip()
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   $('app').hidden = view === 'method'; $('doc').hidden = view !== 'method'; $('app').classList.toggle('wide', view === 'dashboard'); $('dash').hidden = view !== 'dashboard'
   if (view === 'method') { $('doc').innerHTML = methodHtml({ d, data, M, base0, fin0, S0, events, REPORT, gbp, num }); return }
@@ -269,15 +297,15 @@ function route() {
 async function start(saved) {
   if (saved?.p) { const { p, layers, ...rest } = saved; Object.assign(state, rest); Object.assign(state.p, p); Object.assign(state.layers, layers) }
   try {
-    const names = ['lads', 'portfolio', 'cities', 'replays', 'rivers']; let done = 0; const say = t => { $('load').textContent = t }
+    const names = ['lads', 'portfolio', 'cities', 'replays', 'rivers', 'assets']; let done = 0; const say = t => { $('load').textContent = t }
     const all = await Promise.all(names.map(n => fetch(new URL(`data/uk/${n}.json${typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__}`, base)).then(r => { if (!r.ok) throw new Error(`${n}.json: ${r.status}`); return r.json() }).then(j => { say(`Loading data, ${++done} of ${names.length} files`); return j })))
-    let rivers, reps; [d, port, cities, reps, rivers] = all; data = M.prepare(d, port); events = [...reps, M.SURGE_TEST]; if (!METRICS[state.metric]) state.metric = 'ratio'
+    let rivers, reps, assets; [d, port, cities, reps, rivers, assets] = all; data = M.prepare(d, port); events = [...reps, M.SURGE_TEST]; if (!METRICS[state.metric]) state.metric = 'ratio'
     say('Building the terrain'); stage = new Stage($('gl'), $('labels'), base, GEO); await stage.loadIndia({ ...d, name: d.name }, rivers, null)
     for (const c of cities) stage.cityLabel(c, () => { state.city = c.n; state.source = c.kind === 'river' ? 'rain' : 'both'; location.hash = 'cities' })
     say('Simulating 5,000 years of floods'); base0 = await run(M.TODAY); S0 = M.setup(data, M.TODAY); fin0 = M.finance(base0, M.TODAY, base0)
-    sim = await run({ ...state.p }); sim0 = adapted(state.p) ? await run({ ...state.p, defences: 0, suds: 0, resist: 0, resil: 0 }) : null; fin = M.finance(sim, state.p, base0); S = M.setup(data, state.p)
-    stage.onpick = i => { if (view === 'map') pickDistrict(i === state.sel ? -1 : i); else if (view === 'portfolio' && i >= 0) { const near = data.byLad[i]; if (near.length) pickAsset(near.sort((a, b) => sim.aal[b] - sim.aal[a])[0]) } }
-    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}</b><span>${view === 'map' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : view === 'stress' ? `Modelled loss: ${gbp(values[i])}` : `${data.byLad[i].length} sample buildings. Click for the riskiest`}</span>`, e.clientX, e.clientY) }
+    AV = makeAV(assets); sim = await run({ ...state.p }); sim0 = adapted(state.p) ? await run({ ...state.p, defences: 0, suds: 0, resist: 0, resil: 0 }) : null; fin = M.finance(sim, state.p, base0); S = M.setup(data, state.p)
+    stage.onpick = i => { if (view === 'assets') { state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0; return } if (view === 'map') pickDistrict(i === state.sel ? -1 : i); else if (view === 'portfolio' && i >= 0) { const near = data.byLad[i]; if (near.length) pickAsset(near.sort((a, b) => sim.aal[b] - sim.aal[a])[0]) } }
+    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}</b><span>${view === 'map' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : view === 'stress' ? `Modelled loss: ${gbp(values[i])}` : view === 'assets' ? 'Click for the real assets here' : `${data.byLad[i].length} sample buildings. Click for the riskiest`}</span>`, e.clientX, e.clientY) }
     $('load').hidden = true; addEventListener('hashchange', route); route()
   } catch (e) { console.error(e); $('load').textContent = `The map could not start: ${e.message}. Reload to try again.` }
 }
