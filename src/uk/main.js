@@ -270,7 +270,7 @@ async function start(saved) {
   if (saved?.p) { const { p, layers, ...rest } = saved; Object.assign(state, rest); Object.assign(state.p, p); Object.assign(state.layers, layers) }
   try {
     const names = ['lads', 'portfolio', 'cities', 'replays', 'rivers']; let done = 0; const say = t => { $('load').textContent = t }
-    const all = await Promise.all(names.map(n => fetch(new URL(`data/uk/${n}.json`, base)).then(r => { if (!r.ok) throw new Error(`${n}.json: ${r.status}`); return r.json() }).then(j => { say(`Loading data, ${++done} of ${names.length} files`); return j })))
+    const all = await Promise.all(names.map(n => fetch(new URL(`data/uk/${n}.json${typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__}`, base)).then(r => { if (!r.ok) throw new Error(`${n}.json: ${r.status}`); return r.json() }).then(j => { say(`Loading data, ${++done} of ${names.length} files`); return j })))
     let rivers, reps; [d, port, cities, reps, rivers] = all; data = M.prepare(d, port); events = [...reps, M.SURGE_TEST]; if (!METRICS[state.metric]) state.metric = 'ratio'
     say('Building the terrain'); stage = new Stage($('gl'), $('labels'), base, GEO); await stage.loadIndia({ ...d, name: d.name }, rivers, null)
     for (const c of cities) stage.cityLabel(c, () => { state.city = c.n; state.source = c.kind === 'river' ? 'rain' : 'both'; location.hash = 'cities' })
