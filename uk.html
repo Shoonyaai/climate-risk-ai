@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UK flood risk</title>
+<meta name="claude:search" content="A 3D flood risk and insurance model for UK buildings. River, surface water and coastal flooding for 361 local authorities, with climate scenarios, flood defences, property flood resilience, insurance terms and reinsurance. Includes a risk dashboard with exceedance probability curves (AEP and OEP), return periods, A to E ratings, a 2,500-building sample portfolio, city flood twins and stress tests. Also known as a flood cat model or physical climate risk tool. Dark sea-blue map with pink loss shading.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230a2540%27/%3E%3Cpath d=%27M2 10c2-2 4 2 6 0s4 2 6 0v4H2z%27 fill=%27%238fd3ff%27/%3E%3Cpath d=%27M5 9V4l3-2 3 2v5z%27 fill=%27%23ff5c8a%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header>
+  <h1>UK flood risk</h1><a class="region" href="index.html">India model</a>
+  <nav aria-label="Views"><a href="#map">Map</a><a href="#dashboard">Dashboard</a><a href="#portfolio">Portfolio</a><a href="#cities">Cities</a><a href="#stress">Stress tests</a><a href="#method">Data and method</a></nav>
+  <p class="disclaimer">Screening model with synthetic data. Not for pricing, buying or selling.</p>
+</header>
+<main id="app">
+  <aside id="left" aria-label="Scenario settings"></aside>
+  <section id="stage" aria-label="3D map">
+    <div id="gl"></div><div id="labels"></div>
+    <div id="mapbar"></div>
+    <div id="cam"><button type="button" data-cam="in" aria-label="Zoom in">+</button><button type="button" data-cam="out" aria-label="Zoom out">−</button><button type="button" data-cam="home" aria-label="Reset view">Reset</button></div>
+    <div id="foot"></div>
+    <p id="load" role="status">Loading terrain, rainfall and building data</p>
+  </section>
+  <aside id="right" aria-label="Results" aria-live="polite"></aside>
+  <section id="dash" aria-label="Dashboard" hidden></section>
+</main>
+<article id="doc" hidden></article>
+<div id="tip" hidden></div>
+<script type="module" src="/src/uk/main.js"></script>
+</body>
+</html>
