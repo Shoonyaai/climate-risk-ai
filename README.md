@@ -1,1 +1,30 @@
 # climate-risk-ai
+
+Two 3D climate risk and insurance loss models:
+
+- **India** (`index.html`): five perils across 640 districts, 8 city flood twins, 12 event replays.
+- **UK flood** (`uk.html`): river, surface water and coastal flooding to buildings across 361 local authorities, with a risk dashboard, a 2,500-building portfolio, 5 city flood twins and stress tests.
+
+Both report AEP and OEP exceedance curves, return periods with TVaR, the chance of a bad year over many years, A to E risk ratings and adaptation economics.
+
+    npm install
+    npm run dev        # http://localhost:5173 (India), /uk.html (UK)
+    npm test           # model and calibration tests
+    npm run build      # static site in dist/
+
+The built data is in `public/data` and `public/data/uk`. To rebuild it from the open sources (no API keys):
+
+    python3 -m venv .venv && .venv/bin/pip install -r pipeline/requirements.txt
+    npm run data       # India
+    npm run data:uk    # UK
+
+| Path | What it does |
+|---|---|
+| `pipeline/fetch.py`, `pipeline/build.py` | India: download open data to `data/raw`, fit extremes, build exposure, storms, replays and city layers |
+| `pipeline/fetch_uk.py`, `pipeline/build_uk.py` | UK: the same for `data/raw/uk`, plus the sample portfolio |
+| `src/model.js`, `src/uk/model.js` | Loss and insurance models, no DOM |
+| `src/risk.js` | Shared metrics: AEP, OEP, TVaR, multi-year chance, ratings, adaptation value |
+| `src/stage.js` | 3D scenes for any region |
+| `src/main.js`, `src/uk/main.js` | Panels, controls and routing |
+
+Synthetic parts (asset values, insurance take-up, sensors, portfolios, sample buildings, the storm catalogue, UK surge sizes and standards of defence) are listed in each app under "Data and method", with sources, calibration and limits. These are screening models, not pricing tools.

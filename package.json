@@ -1,0 +1,21 @@
+{
+  "name": "climate-risk-ai",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.js",
+    "data": ".venv/bin/python pipeline/fetch.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/build.py",
+    "data:uk": ".venv/bin/python pipeline/fetch_uk.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/build_uk.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "three": "^0.184.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

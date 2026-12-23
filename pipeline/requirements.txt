@@ -1,0 +1,13 @@
+numpy
+pandas
+scipy
+xarray
+pyshp
+shapely
+pillow
+requests
+lxml
+h5netcdf
+h5py
+rasterio
+pystac-client
