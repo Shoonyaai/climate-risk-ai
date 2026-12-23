@@ -5,17 +5,19 @@ export { level, returnPeriod }
 
 export const SUB = ['River', 'Surface water', 'Coastal']
 export const SSPS = [['SSP1-2.6', 'Low emissions'], ['SSP2-4.5', 'Middle of the road'], ['SSP3-7.0', 'High emissions'], ['SSP5-8.5', 'Very high emissions']]
-export const CAL = { river: .7, surface: .55, coast: .8 }         // fitted once against insured flood losses, see the method page
-export const LAMBDA = [2.5, 4, 1.5]                               // flood-producing events a year across the UK, by source
-const HMAX = [2, .6, 2], FLOOR = .15, KEEP_OUT = .6, DRAIN_RP = 8, BANKFULL_RP = 5
-// Share of floodplain buildings behind formal defences; the rest flood once a river leaves its banks.
-export const DEFENDED = .55
-const CORR = [.45, .5, .9]                                          // shrinks the historical rain correlation: one storm floods a region, not the country
+// Depth of water at a building, in metres, for each e-fold that an event's return period exceeds the building's flood onset.
+// Fitted once against insured flood losses, see the method page.
+export const CAL = { river: .04, surface: .015, coast: .04, shape: 2.5 }
+export const LAMBDA = [1, 1.5, 1]                               // flood-producing events a year across the UK, by source
+// Environment Agency likelihood bands, as return periods in years: High (more often than 1 in 30), Medium, Low, Very low (rarer than 1 in 1,000).
+export const BANDS = ['High', 'Medium', 'Low', 'Very low'], BAND_RP = [[3, 30], [30, 100], [100, 1000], [1000, 10000]]
+const DMAX = [3, 1.2, 3], FLOOR = .15, KEEP_OUT = .6
+export const CORR = [.85, .85, .95]                                          // shrinks the historical rain correlation: one storm floods a region, not the country
 
 export const DEFAULTS = {
   ssp: 1, year: 2050, spread: 1,
-  defences: 0,          // % raise in the standard of river and coastal defences (return period x 1 + 3 * share)
-  suds: 0,              // % extra drainage capacity from sustainable drainage
+  defences: 0,          // % raise in the standard of river and coastal defences (every onset return period x 1 + 3 * share)
+  suds: 0,              // % extra drainage capacity from sustainable drainage (surface water onsets x 1 + 2 * share)
   resist: 0,            // % of at-risk homes fitted with flood doors, barriers and non-return valves
   resil: 0,             // % of at-risk homes refitted to recover fast (tiled floors, raised sockets)
   growth: 0,            // real growth in rebuild values, % a year
@@ -30,27 +32,36 @@ export const TODAY = { ...DEFAULTS, year: 2025 }
 const DX = [0, .05, .3, .6, 1, 1.5, 2, 3, 4, 5, 6]
 const DD = [[0, .08, .18, .28, .40, .50, .60, .75, .85, .95, 1], [0, .06, .12, .2, .30, .45, .55, .75, .90, 1, 1], [0, .05, .1, .17, .27, .40, .52, .70, .85, 1, 1]]
 export function damage(kind, h) { if (h <= 0) return 0; for (let k = 1; k < DX.length; k++) if (h <= DX[k]) return DD[kind][k - 1] + (DD[kind][k] - DD[kind][k - 1]) * (h - DX[k - 1]) / (DX[k] - DX[k - 1]); return 1 }
-// Buildings in a flood zone of height H sit at heights h with density 2h / H^2: most are on the higher ground at its edge.
-// tab(kind, H, keep)(s): mean damage over the zone's buildings when water stands s above the zone floor; keep: water under 0.6 m is kept out.
-const TABS = new Map()
-function tab(kind, H, keep) {
-  const id = `${kind}${H}${keep}`; if (TABS.has(id)) return TABS.get(id)
-  const n = 300, a = new Float64Array(n + 1), dh = H / 400
-  for (let j = 1; j <= n; j++) { const s = j / n * H; let t = 0; for (let h = dh / 2; h < s; h += dh) { const z = s - h - FLOOR; if (z > 0 && !(keep && z < KEEP_OUT)) t += damage(kind, z) * 2 * h / (H * H) * dh } a[j] = t }
-  const f = s => { const x = Math.min(n, Math.max(0, s / H * n)), j = Math.floor(x); return j >= n ? a[n] : a[j] + (x - j) * (a[j + 1] - a[j]) }
+export const depthOf = (k, v) => v <= 0 ? 0 : Math.min(DMAX[k], [CAL.river, CAL.surface, CAL.coast][k] * v ** CAL.shape)   // v: ln(event RP / onset RP)
+// Within a band, onsets are spread evenly in log return period. G(u) = integral over v from 0 to u of damage(depth(v) - floor):
+// the mean damage of a band is [G(L - ln a) - G(L - ln c)] / ln(c / a) for an event of return period e^L.
+const TABS = new Map(), UMAX = 12, NU = 600
+function tab(src, kind, keep, what) {
+  const id = `${src}${kind}${keep}${what}${CAL.river}${CAL.surface}${CAL.coast}${CAL.shape}`; if (TABS.has(id)) return TABS.get(id)
+  const a = new Float64Array(NU + 1), du = UMAX / NU
+  for (let j = 1; j <= NU; j++) { const z = depthOf(src, (j - .5) * du) - FLOOR, ok = z > 0 && !(keep && z < KEEP_OUT); a[j] = a[j - 1] + (ok ? (what ? 1 : damage(kind, z)) : 0) * du }
+  const f = u => { if (u <= 0) return 0; const x = Math.min(NU, u / du), j = Math.floor(x); return j >= NU ? a[NU] + (u - UMAX) * (a[NU] - a[NU - 1]) / du : a[j] + (x - j) * (a[j + 1] - a[j]) }
   TABS.set(id, f); return f
 }
-const wetShare = (z, H) => z <= 0 ? 0 : Math.min(1, (z / H) ** 2)
-// Asset types: 0-3 homes, 4-6 commercial. A flat block floods on its ground floor only.
-export const kindOf = t => t < 4 ? 0 : t === 6 ? 2 : 1
-export const shareOf = t => t === 3 ? .3 : 1
+// Asset types: 0-4 homes, 5-7 commercial. A flat floods only if it is on the ground floor, about a third of flats.
+export const kindOf = t => t < 5 ? 0 : t === 7 ? 2 : 1
+export const shareOf = t => t === 3 ? 1 / 3 : 1
 
-const gumbel = (s, p) => -s * Math.log(-Math.log(p))
-const gumbelP = (s, z) => Math.exp(-Math.exp(-z / s))
+// Storm tide curves from COAST-RP: levels at return periods 1 to 1,000 years, interpolated in log return period.
+const TRP = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000].map(Math.log)
+export function tideAt(c, rp) {
+  const x = Math.log(Math.max(1, rp)); let j = 1; while (j < TRP.length - 1 && x > TRP[j]) j++
+  return c[j - 1] + (c[j] - c[j - 1]) * (x - TRP[j - 1]) / (TRP[j] - TRP[j - 1])
+}
+export function tideRP(c, h) {
+  let j = 1; while (j < c.length - 1 && h > c[j]) j++
+  const t = (h - c[j - 1]) / Math.max(1e-6, c[j] - c[j - 1]); return Math.min(1e5, Math.max(1, Math.exp(TRP[j - 1] + t * (TRP[j] - TRP[j - 1]))))
+}
+const count = (d, k, i) => { let n = 0; for (let b = 0; b < 4; b++) n += d.bR[k][b][i] + d.bC[k][b][i]; return n }
 export function prepare(d, port) {
   const N = d.name.length, gauges = Object.values(d.sea), byLad = Array.from({ length: N }, () => [])
   port?.a.forEach((a, k) => byLad[a[0]].push(k))
-  const coastal = d.low.map((x, i) => x > 0 ? i : -1).filter(i => i >= 0)
+  const coastal = d.name.map((_, i) => count(d, 2, i) > 0 ? i : -1).filter(i => i >= 0)
   return { d, port, N, gauges, byLad, coastal }
 }
 // Change since today (2025), so the TODAY run has no climate shift.
@@ -59,27 +70,26 @@ export function climate(data, p) {
   const out = { rx5: new Float64Array(N), rx1: new Float64Array(N), slr: new Float64Array(N) }
   for (let i = 0; i < N; i++) {
     out.rx5[i] = at(d.cmip.rx5[q], i, p.year) - at(d.cmip.rx5[q], i, 2025); out.rx1[i] = at(d.cmip.rx1[q], i, p.year) - at(d.cmip.rx1[q], i, 2025)
-    if (d.low[i] > 0) { const g = gauges[d.gauge[i]].proj[s].map(x => x[q]); out.slr[i] = atYear(g, p.year) - atYear(g, 2025) }
+    const g = gauges[d.gauge[i]].proj[s].map(x => x[q]); out.slr[i] = atYear(g, p.year) - atYear(g, 2025)
   }
   out.warm = atYear(d.warm[s], p.year) - atYear(d.warm[s], 2025)
   return out
 }
+const ups = p => [1 + 3 * p.defences / 100, 1 + 2 * p.suds / 100, 1 + 3 * p.defences / 100]
 
 // Everything that depends on the settings but not on the simulated year.
 export function setup(data, p) {
-  const { d, N, gauges } = data, c = climate(data, p), grow = (1 + p.growth / 100) ** Math.max(0, p.year - 2025), up = 1 + 3 * p.defences / 100
-  const S = { c, grow, N, g: [[], [], []], T: [[], [], []], T0: [], span: [[], [], []], yT: [[], [], []], sig: [], crest: [], vr: [], vc: [], nr: [], nc: [] }
+  const { d, N, gauges } = data, c = climate(data, p), grow = (1 + p.growth / 100) ** Math.max(0, p.year - 2025), up = ups(p)
+  const S = { c, grow, N, up, lnUp: up.map(Math.log), g: [[], []], g0: [[], []], tide: [], yT: [[], [], []], vr: [], vc: [], pr: [], pc: [] }
   for (let i = 0; i < N; i++) {
-    S.vr.push(d.vres[i] * grow); S.vc.push(d.vcom[i] * grow); S.nr.push(d.homes[i]); S.nc.push(d.nonres[i])
-    const sc = [1 + c.rx5[i] / 100, 1 + c.rx1[i] / 100], base = [d.g5[i], d.g1[i]], rp = [d.sopR[i] * up, DRAIN_RP * (1 + 2 * p.suds / 100)]
+    S.vr.push(d.vres[i] * grow); S.vc.push(d.vcom[i] * grow); S.pr.push(d.vres[i] * grow / Math.max(1, d.homes[i])); S.pc.push(d.vcom[i] * grow / Math.max(1, d.nonres[i]))
+    const sc = [1 + c.rx5[i] / 100, 1 + c.rx1[i] / 100], base = [d.g5[i], d.g1[i]]
     for (let k = 0; k < 2; k++) {
-      const g0 = base[k], g = [g0[0] * sc[k], g0[1] * sc[k], g0[2]], T = level(g0, rp[k])
-      const lo = k ? T : level(g0, BANKFULL_RP); if (!k) S.T0.push(lo)
-      S.g[k].push(g); S.T[k].push(T); S.span[k].push(level(g0, 100) - level(g0, 2))
-      S.yT[k].push(eventCut(1 - 1 / returnPeriod(g, Math.min(lo, T)), LAMBDA[k]))
+      const g0 = base[k], g = [g0[0] * sc[k], g0[1] * sc[k], g0[2]]; S.g[k].push(g); S.g0[k].push(g0)
+      const tmin = BAND_RP[0][0] * up[k]; S.yT[k].push(count(d, k, i) > 0 ? eventCut(1 - 1 / returnPeriod(g, level(g0, tmin)), LAMBDA[k]) : Infinity)
     }
-    const sg = gauges[d.gauge[i]].sig, crest = gumbel(sg, 1 - 1 / (d.sopC[i] * up)); S.sig.push(sg); S.crest.push(crest)
-    S.g[2].push(null); S.T[2].push(crest); S.span[2].push(sg); S.yT[2].push(d.low[i] > 0 ? eventCut(gumbelP(sg, crest - c.slr[i]), LAMBDA[2]) : Infinity)
+    const tc = gauges[d.gauge[i]].rpl; S.tide.push(tc)
+    S.yT[2].push(count(d, 2, i) > 0 ? eventCut(1 - 1 / tideRP(tc, tideAt(tc, BAND_RP[0][0] * up[2]) - c.slr[i]), LAMBDA[2]) : Infinity)
   }
   return S
 }
@@ -87,31 +97,36 @@ export function setup(data, p) {
 const eventCut = (Fa, lam) => { const u = 1 + Math.log(Math.max(1e-12, Fa)) / lam; return u <= 0 ? -Infinity : u >= 1 ? Infinity : probit(u) }
 const annualP = (u, lam) => Math.exp(-lam * (1 - u))
 
-// Water level above the local reference in district i for source k, from the event's annual-equivalent probability.
-// zone 1: behind defences, zone 0: undefended floodplain (rivers only).
-export function stageAt(S, i, k, pa, zone = 1) {
-  if (k === 2) { const h = gumbel(S.sig[i], pa) + S.c.slr[i] - S.crest[i]; return h <= 0 ? 0 : Math.min(HMAX[2], 1.6 * h ** .7 * CAL.coast) }
-  const x = gevQ(S.g[k][i], pa), e = (x - (k === 0 && zone === 0 ? S.T0[i] : S.T[k][i])) / S.span[k][i]
-  return e <= 0 ? 0 : Math.min(HMAX[k], (k ? .45 : 1.5) * e ** (k ? .8 : 1.0) * (k ? CAL.surface : CAL.river))
+// Severity of an event in district i from source k: ln of its return period at today's climate and defences, less the defence and drainage
+// upgrades, given its annual-equivalent probability pa under the scenario. Buildings whose onset is below this flood.
+export function severity(S, i, k, pa) {
+  let rp
+  if (k === 2) rp = tideRP(S.tide[i], tideAt(S.tide[i], 1 / (1 - pa)) + S.c.slr[i])
+  else rp = returnPeriod(S.g0[k][i], gevQ(S.g[k][i], pa))
+  return Math.log(rp) - S.lnUp[k]
 }
-const SHARE = (d, i, k) => k === 0 ? d.fp[i] : k === 1 ? d.sw[i] : d.low[i]
-// Loss to one district's buildings when water stands s metres above the floodplain floor.
-// Buildings sit at heights spread evenly from 0 to HMAX, so the share flooded and their depths follow from s.
-export function districtLoss(data, S, p, i, k, s, w = 1) {
-  const f = SHARE(data.d, i, k) * w, z = s - FLOOR; if (z <= 0 || f <= 0) return null
-  const H = HMAX[k], r = p.resist / 100, res = f * ((1 - r) * tab(0, H, false)(s) + r * tab(0, H, true)(s)) * (1 - .4 * p.resil / 100)
-  const com = f * tab(1, H, false)(s), wet = f * wetShare(z, H), wetKept = f * wetShare(z - KEEP_OUT, H)
-  const lr = S.vr[i] * res, lc = S.vc[i] * com, nr = S.nr[i] * ((1 - r) * wet + r * wetKept), nc = S.nc[i] * wet
+// Loss to one district's buildings from source k in an event of severity L.
+export function districtLoss(data, S, p, i, k, L) {
+  const { d } = data, r = p.resist / 100, rf = 1 - .4 * p.resil / 100
+  let res = 0, com = 0, wetR = 0, wetRk = 0, wetC = 0
+  for (let b = 0; b < 4; b++) {
+    const nR = d.bR[k][b][i], nC = d.bC[k][b][i]; if (!(nR + nC)) continue
+    const la = Math.log(BAND_RP[b][0]), lc = Math.log(BAND_RP[b][1]), w = lc - la; if (L <= la) break
+    const u2 = L - la, u1 = Math.max(0, L - lc), D = f => (f(u2) - f(u1)) / w
+    res += nR * ((1 - r) * D(tab(k, 0, false, 0)) + r * D(tab(k, 0, true, 0))) * rf; com += nC * D(tab(k, 1, false, 0))
+    wetR += nR * D(tab(k, 0, false, 1)); wetRk += nR * D(tab(k, 0, true, 1)); wetC += nC * D(tab(k, 1, false, 1))
+  }
+  if (!(res + com)) return null
+  const lr = S.pr[i] * res, lc = S.pc[i] * com, nr = (1 - r) * wetR + r * wetRk, nc = wetC
   const cr = Math.max(0, lr * p.takeup / 100 - nr * p.takeup / 100 * p.excess / 1e6), cc = Math.max(0, lc * .93 - nc * .93 * p.excess * 10 / 1e6)
   return { loss: lr + lc, claims: cr + cc, homes: nr, firms: nc }
 }
 
-// One asset in one event. a: [lad, lon, lat, type, built, value_k, floor_m, river_m, surface_m, coast_m]
-export const defended = key => (key * 2246822519 >>> 0) / 4294967296 < DEFENDED
-export function assetLoss(a, k, s, p, key) {
-  const h = a[7 + k]; if (h < 0) return 0
-  const z = s - h - a[6]; if (z <= 0) return 0
-  const t = a[3], home = t < 4, fit = (key * 2654435761 >>> 0) / 4294967296, fit2 = (key * 40503 + 7 >>> 0) % 1000 / 1000
+// One asset in one event. a: [lad, lon, lat, type, built, value_k, floor_m, river_T, surface_T, coast_T]; T: flood onset in years, -1 if not at risk.
+export function assetDepth(a, k, L) { const T = a[7 + k]; return T > 0 ? depthOf(k, L - Math.log(T)) - a[6] : 0 }
+export function assetLoss(a, k, L, p, key) {
+  const z = assetDepth(a, k, L); if (z <= 0) return 0
+  const t = a[3], home = t < 5, fit = (key * 2654435761 >>> 0) / 4294967296, fit2 = (key * 40503 + 7 >>> 0) % 1000 / 1000
   if (home && fit < p.resist / 100 && z < KEEP_OUT) return 0
   return a[5] / 1000 * damage(kindOf(t), z) * shareOf(t) * (home && fit2 < p.resil / 100 ? .6 : 1)
 }
@@ -135,10 +150,9 @@ export function simulate(data, p, opt = {}) {
         for (const i of members[k]) {
           let y = 0; for (let j = 0, o = i * K; j < K; j++) y += L[o + j] * z[j]
           y += R[i] * gauss(); if (y <= yT[i]) continue
-          const pa = Math.min(.99999, annualP(cdf(y), LAMBDA[k])), s = stageAt(S, i, k, pa), s0 = k ? s : stageAt(S, i, 0, pa, 0)
-          for (const r of k ? [districtLoss(data, S, p, i, k, s)] : [districtLoss(data, S, p, i, 0, s, DEFENDED), districtLoss(data, S, p, i, 0, s0, 1 - DEFENDED)])
-            if (r) { econ[k][i] += r.loss; gross[k][i] += r.claims; homes[k][i] += r.homes; dist[i * years + Yr] += r.loss; yE[Yr] += r.loss; yG[Yr] += r.claims; ySub[k][Yr] += r.claims; evG += r.claims }
-          for (const a of byLad[i]) { const x = assetLoss(port.a[a], k, k === 0 && !defended(a) ? s0 : s, p, a); if (x > 0) { aal[a] += x; aSub[k][a] += x; evA += x; if (lastWet[a] !== Yr) { lastWet[a] = Yr; wetYears[a]++ } } }
+          const pa = Math.min(.99999, annualP(cdf(y), LAMBDA[k])), sev = severity(S, i, k, pa), r = districtLoss(data, S, p, i, k, sev)
+          if (r) { econ[k][i] += r.loss; gross[k][i] += r.claims; homes[k][i] += r.homes; dist[i * years + Yr] += r.loss; yE[Yr] += r.loss; yG[Yr] += r.claims; ySub[k][Yr] += r.claims; evG += r.claims }
+          for (const a of byLad[i]) { const x = assetLoss(port.a[a], k, sev, p, a); if (x > 0) { aal[a] += x; aSub[k][a] += x; evA += x; if (lastWet[a] !== Yr) { lastWet[a] = Yr; wetYears[a]++ } } }
         }
         yA[Yr] += evA; if (evA > yAO[Yr]) yAO[Yr] = evA
         const t = top.map(a => a[Yr]); if (evG > t[0]) { top[2][Yr] = t[1]; top[1][Yr] = t[0]; top[0][Yr] = evG } else if (evG > t[1]) { top[2][Yr] = t[1]; top[1][Yr] = evG } else if (evG > t[2]) top[2][Yr] = evG
@@ -164,20 +178,20 @@ export function finance(sim, p, base) {
 }
 
 // ---------- deterministic views: a given return period everywhere ----------
-// Buildings where water reaches the ground at least once in rp years, by source, with today's defences and the scenario's climate.
+// Buildings where water reaches the ground at least once in rp years, by source, with the scenario's climate and defences.
 export function atRisk(data, S, rp) {
   const { d, N } = data, pa = 1 - 1 / rp, out = [0, 1, 2, 3].map(() => new Float64Array(N))
-  for (let i = 0; i < N; i++) {
-    let none = 1
-    for (let k = 0; k < 3; k++) { if (k === 2 && !(d.low[i] > 0)) continue; const fr = z => wetShare(z, HMAX[k]), f = SHARE(d, i, k) * (k ? fr(stageAt(S, i, k, pa)) : DEFENDED * fr(stageAt(S, i, 0, pa)) + (1 - DEFENDED) * fr(stageAt(S, i, 0, pa, 0))); out[k][i] = f * (d.homes[i] + d.nonres[i]); none *= 1 - f }
-    out[3][i] = (1 - none) * (d.homes[i] + d.nonres[i])
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
+    const L = severity(S, i, k, pa); let n = 0
+    for (let b = 0; b < 4; b++) { const la = Math.log(BAND_RP[b][0]), lc = Math.log(BAND_RP[b][1]); n += (d.bR[k][b][i] + d.bC[k][b][i]) * Math.min(1, Math.max(0, (L - la) / (lc - la))) }
+    out[k][i] = n; out[3][i] += n                       // the three sources count different buildings, so they add
   }
   return out
 }
 // Depth and loss to one asset at a return period: the worst of the three sources.
 export function assetAt(S, a, rp, p, key) {
   let best = { depth: 0, loss: 0, k: -1 }
-  for (let k = 0; k < 3; k++) { if (a[7 + k] < 0) continue; const s = stageAt(S, a[0], k, 1 - 1 / rp, k === 0 && !defended(key) ? 0 : 1), depth = s - a[7 + k] - a[6], loss = assetLoss(a, k, s, p, key); if (depth > best.depth) best = { depth, loss, k } }
+  for (let k = 0; k < 3; k++) { if (a[7 + k] < 0) continue; const L = severity(S, a[0], k, 1 - 1 / rp), depth = assetDepth(a, k, L) + a[6], loss = assetLoss(a, k, L, p, key); if (depth > best.depth) best = { depth, loss, k } }
   return best
 }
 
@@ -189,32 +203,32 @@ export const SURGE_TEST = { id: 'surge', title: 'North Sea surge', note: 'East c
 export function stress(data, p, ev, sev = 0, day = Infinity) {
   const { d, N } = data, S = setup(data, { ...p, growth: 0 }), loss = new Float64Array(N), claims = new Float64Array(N), rp = new Float64Array(N)
   const out = { loss, claims, rp, homes: 0, firms: 0, bySub: [0, 0, 0], econ: 0, gross: 0, worst: 0 }
-  const add = (i, k, s, w = 1) => { const r = districtLoss(data, S, p, i, k, s, w); if (!r) return; loss[i] += r.loss; claims[i] += r.claims; out.homes += r.homes; out.firms += r.firms; out.bySub[k] += r.claims }
+  const add = (i, k, pa) => { const r = districtLoss(data, S, p, i, k, severity(S, i, k, pa)); if (!r) return; loss[i] += r.loss; claims[i] += r.claims; out.homes += r.homes; out.firms += r.firms; out.bySub[k] += r.claims }
+  const P = x => probit(Math.min(.9999, Math.max(1e-4, x)))
   if (ev.id === 'surge') {
     const [x0, y0, x1, y1] = ev.box, pa = 1 - 1 / Math.max(2, sev || 100)
-    for (const i of data.coastal) if (d.lon[i] >= x0 && d.lon[i] <= x1 && d.lat[i] >= y0 && d.lat[i] <= y1) { rp[i] = sev || 100; add(i, 2, stageAt(S, i, 2, pa)) }
+    for (const i of data.coastal) if (d.lon[i] >= x0 && d.lon[i] <= x1 && d.lat[i] >= y0 && d.lat[i] <= y1) { rp[i] = sev || 100; add(i, 2, pa) }
   } else {
     const last = Math.min(ev.eq.length - 1, Math.floor(day)); if (last < 0) return out
-    const z = [0, 1].map(k => Float64Array.from({ length: N }, (_, i) => { const g = k ? d.g1[i] : d.g5[i], x = k ? ev.r1[last][i] : ev.eq[last][i]; return probit(Math.min(.9999, Math.max(1e-4, 1 - 1 / returnPeriod(g, Math.max(.1, x))))) }))
-    const fin = [0, 1].map(k => { let m = -9; for (let i = 0; i < N; i++) m = Math.max(m, k ? ev.r1.at(-1)[i] && probit(Math.min(.9999, Math.max(1e-4, 1 - 1 / returnPeriod(d.g1[i], Math.max(.1, ev.r1.at(-1)[i]))))) : probit(Math.min(.9999, Math.max(1e-4, 1 - 1 / returnPeriod(d.g5[i], Math.max(.1, ev.eq.at(-1)[i])))))); return m })
-    const shift = sev ? probit(1 - 1 / sev) - fin[0] : 0
-    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) {
-      const pa = cdf(z[k][i] + shift); if (!k) rp[i] = 1 / (1 - pa)
-      if (k === 0) { add(i, 0, stageAt(S, i, 0, pa), DEFENDED); add(i, 0, stageAt(S, i, 0, pa, 0), 1 - DEFENDED) } else add(i, 1, stageAt(S, i, 1, pa))
-    }
+    const zf = (k, i, row) => { const g = k ? d.g1[i] : d.g5[i], x = k ? ev.r1[row][i] : ev.eq[row][i]; return P(1 - 1 / returnPeriod(g, Math.max(.1, x))) }
+    const z = [0, 1].map(k => Float64Array.from({ length: N }, (_, i) => zf(k, i, last)))
+    let top = -9; for (let i = 0; i < N; i++) top = Math.max(top, zf(0, i, ev.eq.length - 1))
+    const shift = sev ? probit(1 - 1 / sev) - top : 0
+    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const pa = cdf(z[k][i] + shift); if (!k) rp[i] = 1 / (1 - pa); add(i, k, pa) }
   }
   for (let i = 0; i < N; i++) { out.econ += loss[i]; out.gross += claims[i]; out.worst = Math.max(out.worst, rp[i]) }
   return out
 }
 
 // ---------- city twins ----------
-const MHWS = { London: 3.4, Hull: 3.4, Cardiff: 5.0 }, STAGE100 = { London: .8, Hull: 1.1, York: 3.0, Carlisle: 2.8, Cardiff: 1.6 }, SOP = { London: [100, 1000], Hull: [75, 200], York: [100, 0], Carlisle: [200, 0], Cardiff: [100, 200] }
+// River stage at the 1-in-100 year flow above normal level, metres, and published standards of the cities' main defences (river, sea), years.
+const STAGE100 = { London: .8, Hull: 1.1, York: 3.0, Carlisle: 2.8, Cardiff: 1.6 }, SOP = { London: [100, 1000], Hull: [75, 200], York: [100, 0], Carlisle: [200, 0], Cardiff: [100, 200] }
 export function cityHazard(data, c, p, rp, source, defended) {
   const { d } = data, i = c.d, cl = climate(data, p), g0 = d.g5[i], sc = 1 + cl.rx5[i] / 100, g = [g0[0] * sc, g0[1] * sc, g0[2]], up = 1 + 3 * p.defences / 100
   const x = level(g, rp), x2 = level(g0, 2), x100 = level(g0, 100), stage = Math.max(0, STAGE100[c.n] * (x - x2) / (x100 - x2)), sop = SOP[c.n]
   const riverOk = defended && x < level(g0, sop[0] * up), gi = c.gauge ? Object.keys(d.sea).indexOf(c.gauge) : -1
   const gauge = gi >= 0 ? Object.values(d.sea)[gi] : null, slr = gauge ? atYear(gauge.proj[p.ssp].map(a => a[p.spread]), p.year) - atYear(gauge.proj[p.ssp].map(a => a[p.spread]), 2025) : 0
-  const sea = gauge ? MHWS[c.n] + gumbel(gauge.sig, 1 - 1 / rp) + slr : 0, crest = gauge ? MHWS[c.n] + gumbel(gauge.sig, 1 - 1 / (sop[1] * up)) + .3 : 0
+  const sea = gauge ? tideAt(gauge.rpl, rp) + slr : 0, crest = gauge ? tideAt(gauge.rpl, sop[1] * up) + .3 : 0
   const seaOk = defended && sea < crest
   return { rain: x, stage: source === 'sea' || riverOk ? 0 : stage, sea: source === 'rain' || !gauge || seaOk ? 0 : sea, slr, held: (riverOk && source !== 'sea') || (seaOk && source !== 'rain' && gauge), crest, sop }
 }

@@ -11,3 +11,5 @@ h5netcdf
 h5py
 rasterio
 pystac-client
+pyarrow
+duckdb

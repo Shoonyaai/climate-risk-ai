@@ -143,7 +143,7 @@ cmip = {"rx5": [delta("rx5day", q, True) for q in ("p10", "median", "p90")], "tm
 bx = np.ix_((glat >= 6) & (glat <= 22), (glon >= 67) & (glon <= 95))
 sst = [[float(np.nanmean(cm(f"tas_{s}_{p}_median")[bx])) for p in PERS] for s in SSPS]
 
-# ---------- synthetic exposure, anchored to census 2011 and state GDP ----------
+# ---------- exposure: GEM replacement cost by state, shared out by census 2011 ----------
 t = pd.read_html(io.StringIO((RAW / "gsdp.html").read_text()))[1]
 num = lambda s: float(re.sub(r"[^\d]", "", str(s)) or "nan")
 pc = {re.sub(r"\[.*", "", str(a)).replace("&", "and").strip(): num(b) for a, b in zip(t.iloc[:, 1], t.iloc[:, 2])}
@@ -156,9 +156,21 @@ D["urban"] = (c["Urban_Households"] / hh).clip(0, 1); D["hh"] = D["pop"] / (c["P
 rel = .55 + 1.5 * D.urban + 2 * c["Households_with_Car_Jeep_Van"] / hh
 wavg = (rel * D["pop"]).groupby(D.state).transform("sum") / D["pop"].groupby(D.state).transform("sum")
 D["gdp"] = D["pop"] * gp * rel / wavg / 1e7           # rupees crore
-noise = lambda s: rng.lognormal(0, s, N)
-D["res"] = D.gdp * 1.0 * noise(.12); D["com"] = D.gdp * (.18 + .62 * D.urban) * noise(.2); D["ind"] = D.gdp * (.2 + .7 * D.urban) * noise(.35)
-farm = (c["Cultivator_Workers"] + .6 * c["Agricultural_Workers"]); D["crop"] = farm / farm.sum() * 2.7e6 * (gp / pc["India"]) ** .35 * noise(.12)
+# GEM Global Exposure Model v2023.1: replacement cost of buildings and contents by state and use, US$ 2021 -> rupees at 73.9,
+# plus 20% for building cost inflation since 2021. Within a state, homes follow households weighted by census wealth markers,
+# shops, offices and industry follow non-farm workers weighted the same way.
+import unicodedata
+from uk_real import gem
+plain = lambda s_: unicodedata.normalize("NFKD", s_).encode("ascii", "ignore").decode()
+G = gem()["India"]; G["st"] = G.NAME_1.map(plain); G = G.set_index(["st", "OCCUPANCY"])["TOTAL_REPL_COST_USD"] * 73.9 * 1.2 / 1e7     # rupees crore
+SA = {"Andaman and Nicobar Island": "Andaman and Nicobar Islands", "Dadara and Nagar Havelli": "Dadra and Nagar Haveli and Daman and Diu", "Daman and Diu": "Dadra and Nagar Haveli and Daman and Diu"}
+gs = D.state.map(lambda s_: SA.get(s_, s_)); assert set(gs) <= set(G.index.get_level_values(0)), set(gs) - set(G.index.get_level_values(0))
+wR = hh * rel; wC = c["Other_Workers"].astype(float) * rel
+share = lambda w: w / w.groupby(gs).transform("sum")
+D["res"] = [G[g_, "RES"] for g_ in gs] * share(wR); D["com"] = [G[g_, "COM"] for g_ in gs] * share(wC); D["ind"] = [G[g_, "IND"] for g_ in gs] * share(wC)
+print("GEM exposure, lakh crore: homes", round(D.res.sum() / 1e5), "commercial", round(D.com.sum() / 1e5), "industrial", round(D.ind.sum() / 1e5))
+# Crop output: national value of crop output, about 27 lakh crore (MoSPI), shared by farm workers and state income
+farm = (c["Cultivator_Workers"] + .6 * c["Agricultural_Workers"]); D["crop"] = farm / farm.sum() * 2.7e6 * (gp / pc["India"]) ** .35
 IRR = {"Punjab": .98, "Haryana": .9, "Uttar Pradesh": .8, "Bihar": .62, "West Bengal": .6, "Uttarakhand": .5, "Tamil Nadu": .56, "Andhra Pradesh": .5, "Telangana": .55, "Madhya Pradesh": .48, "Gujarat": .47, "Rajasthan": .38, "Chhattisgarh": .32, "Odisha": .29, "Karnataka": .32, "Maharashtra": .2, "Kerala": .18, "Jharkhand": .14, "Assam": .12}
 D["irr"] = [IRR.get(s, .25) for s in D.state]
 CROPINS = {"Maharashtra": 1.8, "Rajasthan": 1.9, "Madhya Pradesh": 1.8, "Uttar Pradesh": .6, "Karnataka": 1.1, "Odisha": 1.5, "Chhattisgarh": 1.4, "Tamil Nadu": 1.1, "Haryana": 1.2, "Andhra Pradesh": 1.1, "Assam": .7, "Punjab": 0, "Bihar": 0, "West Bengal": .9, "Gujarat": .1, "Telangana": .1}
@@ -252,22 +264,27 @@ for k, (la, lo) in GAUGES.items():
     am = s_.groupby(s_.index.year).max().dropna(); g = gev_fit(am.values[None])[0]
     gl.append(dict(n=k, ll=[lo, la], m=R(s_.groupby(s_.index.month).mean(), 0), gev=R(g, 3), max=round(am.max()), ymax=int(am.idxmax())))
 
-# ---------- synthetic sensor network ----------
-sens = []; w_flood = D.fs * np.log(D["pop"]); w_crop = D.crop * (1 - D.irr)
-def place(kind, n, w):
-    for i in rng.choice(N, n, replace=False, p=np.asarray(w / w.sum())):
-        x, y = pts[i][rng.integers(6)]; sens.append([kind, round(x, 3), round(y, 3), int(i)])
-place("rain", 190, w_flood); place("aws", 120, np.sqrt(D["area"])); place("soil", 90, w_crop); place("heat", 60, D.urban * D["pop"] ** .7)
-cand = [(x, y, int(ids[int(py), int(qx)]) - 1) for l in lines for x, y in l["p"] for qx, py in [px(x, y)] if 0 < ids[int(py), int(qx)] <= N]
-for i in rng.choice(len(cand), 90, replace=False): sens.append(["river", *cand[i]])
-ci = np.where(coastal)[0]
-for i in rng.choice(ci, 30, replace=False): sens.append(["tide", round(D.lon[i], 3), round(D.lat[i], 3), int(i)])
+# ---------- real stations: NOAA GHCN-Daily weather stations, GloFAS river points, PSMSL tide gauges ----------
+def where(lon, lat):
+    x, y = px(lon, lat); v = int(ids[int(y), int(x)]) if 0 <= x < W and 0 <= y < H else 0
+    return v - 1 if 0 < v <= N else int(np.argmin(np.hypot(D.lon - lon, D.lat - lat)))
+sens = []
+for st in json.load(open(RAW / "real/ghcn/summary.json")):
+    if not (LON0 < st["lon"] < LON1 and LAT0 < st["lat"] < LAT1): continue
+    info = {k: {f: st[k][f] for f in ("first", "last", "years", "record", "record_date", "p90", "latest_max", "latest_max_date", "latest_year")} for k in ("prcp", "tmax") if k in st}
+    sens.append(["rain" if "prcp" in st else "aws", round(st["lon"], 3), round(st["lat"], 3), where(st["lon"], st["lat"]), st["name"], info])
+for g_ in gl: sens.append(["river", g_["ll"][0], g_["ll"][1], where(*g_["ll"]), g_["n"], dict(max=g_["max"], ymax=g_["ymax"], m=g_["m"])])
+for nm, s_ in sl.items(): sens.append(["tide", s_["ll"][0], s_["ll"][1], where(*s_["ll"]), nm, dict(trend=s_["trend"], years=len(s_["obs"]))])
+print(len(sens), "real stations:", {k: sum(x[0] == k for x in sens) for k in ("rain", "aws", "river", "tide")})
 dump("ocean.json", dict(sst=R(sst), sea=sl, rivers=gl, sensors=sens))
 
 # ---------- city twins ----------
 def occurrence(p):                                   # tile colour runs red (rarely water) to blue (always water)
     a = np.asarray(Image.open(p).convert("RGBA")).astype(float); return np.repeat(np.where(a[..., 3] > 0, np.clip(1 - a[..., 0] / 255, .01, 1), 0)[..., None], 3, 2)
 TY = ["Residential", "Commercial", "Industrial"]; cities = []
+from city_bld import city_buildings
+GA = gem()["India"]; GA["st"] = GA.NAME_1.map(plain); GA = GA.set_index(["st", "OCCUPANCY"])
+cpm = {st: [float(GA.loc[(st, o), "TOTAL_REPL_COST_USD"] / GA.loc[(st, o), "TOTAL_AREA_SQM"]) * 73.9 * 1.2 for o in ("RES", "COM", "IND")] for st in GA.index.get_level_values(0).unique()}   # rupees per m2
 for nm, (lon, lat, kind) in CITIES.items():
     cx, cy = tile(lon, lat, 11)
     def mosaic(src, z, n, read):
@@ -287,13 +304,8 @@ for nm, (lon, lat, kind) in CITIES.items():
     lb, _ = ndi.label(water); sz = np.bincount(lb.ravel()); sz[0] = 0; main_ = sz[lb] > 400; dw = ndi.distance_transform_edt(~main_)
     rgpng((np.maximum(es, 0) * 20), f"dem_{nm}.png")
     Image.fromarray(np.dstack([np.clip(rel_ * 10, 0, 255), np.clip(dw, 0, 255), np.where(water, 255, np.clip(occ * 250, 0, 250))]).astype("u1")).save(OUT / f"hyd_{nm}.png", optimize=True)
-    sat = (a.max(2) - a.min(2)) / np.maximum(a.max(2), 1); built = np.clip(1 - sat * 2.6, 0, 1) * np.clip((lum - 55) / 60, 0, 1); built = ndi.gaussian_filter(built, 1.5); built[water | (es > 120)] = 0
-    yy, xx = np.mgrid[:512, :512]; rc = np.hypot(yy - 256, xx - 256); p = (built ** 2.2 * np.exp(-(rc / 210) ** 2)).ravel(); k = rng.choice(512 * 512, 2200, replace=False, p=p / p.sum())
-    A = []
-    for q in k:
-        y, x = divmod(int(q), 512); core = math.exp(-rc[y, x] / 110); ty = int(rng.choice(3, p=[.68 - .18 * core, .2 + .25 * core, .12 - .07 * core])); fl = int(np.clip(rng.lognormal([1.0, 1.3, .5][ty] + .9 * core, .55), 1, 42))
-        area = rng.lognormal([4.9, 6.2, 7.6][ty], .5); A.append([round(x + rng.random(), 1), round(y + rng.random(), 1), ty, fl, round(area * min(fl, 8) * [22000, 30000, 18000][ty] / 1e7, 2), int(rng.integers(1962, 2025))])
     mpp = 156543.03 * math.cos(math.radians(lat)) / 2 ** 11; dd = int(np.argmin(np.hypot(D.lon - lon, D.lat - lat)))
     x, y = px(lon, lat); v = ids[int(y), int(x)]; dd = int(v) - 1 if 0 < v <= N else dd
+    A = city_buildings(nm, lon, lat, cpm[SA.get(D.state[dd], D.state[dd])], 1e7)
     cities.append(dict(n=nm, ll=[lon, lat], kind=kind, mpp=round(mpp, 1), d=dd, gauge={"Kolkata": "Diamond Harbour", "Surat": "Mumbai"}.get(nm, nm) if kind == "coast" else None, a=A)); print(nm, "water", round(water.mean(), 2), "district", rows[dd]["name"])
 dump("cities.json", cities)

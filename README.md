@@ -22,9 +22,14 @@ The built data is in `public/data` and `public/data/uk`. To rebuild it from the 
 |---|---|
 | `pipeline/fetch.py`, `pipeline/build.py` | India: download open data to `data/raw`, fit extremes, build exposure, storms, replays and city layers |
 | `pipeline/fetch_uk.py`, `pipeline/build_uk.py` | UK: the same for `data/raw/uk`, plus the sample portfolio |
+| `pipeline/uk_real.py` | Readers for the UK's real exposure and flood tables in `data/raw/real` (ONS postcodes, VOA, Environment Agency, GEM, COAST-RP) |
+| `pipeline/s2.py`, `pipeline/buildings.py`, `pipeline/city_bld.py` | City twins: Sentinel-2 images, Overture building footprints, WSF 3D heights |
+| `pipeline/stations.py` | India: NOAA GHCN-Daily weather stations |
 | `src/model.js`, `src/uk/model.js` | Loss and insurance models, no DOM |
 | `src/risk.js` | Shared metrics: AEP, OEP, TVaR, multi-year chance, ratings, adaptation value |
 | `src/stage.js` | 3D scenes for any region |
 | `src/main.js`, `src/uk/main.js` | Panels, controls and routing |
 
-Synthetic parts (asset values, insurance take-up, sensors, portfolios, sample buildings, the storm catalogue, UK surge sizes and standards of defence) are listed in each app under "Data and method", with sources, calibration and limits. These are screening models, not pricing tools.
+No data is synthetic. Values come from GEM replacement costs shared out by census (India) and VOA stock (UK); UK flood exposure comes from the Environment Agency's postcode counts; city buildings are real Overture footprints; India's stations are real NOAA, GloFAS and PSMSL records. Where something is drawn at random (the UK portfolio's postcodes, a building's place within its flood band, resampled cyclone tracks), it is drawn from the distribution of real data. Each app lists every source, estimate and fitted constant under "Data and method". These are screening models, not pricing tools.
+
+The `data/raw/real` downloads are large (ONS Postcode Directory about 250 MB, VOA tables, EA postcode files). Fetch them as listed in `pipeline/uk_real.py` before running `build_uk.py`.

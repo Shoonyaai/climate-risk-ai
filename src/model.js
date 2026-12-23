@@ -8,7 +8,7 @@ const RES = 0, CROP = 3, FLOOD = 0, WIND = 1, SURGE = 2, DROUGHT = 3, HEAT = 4
 
 // Scale factors fitted once against published totals (see tests/model.test.js and the method page).
 // cropClaims: insured crops are concentrated in risky seasons and villages, so they claim more than the district average.
-export const CAL = { flood: 1, wind: 1, surge: 1, drought: 1.1, heat: .9, cropClaims: 5 }
+export const CAL = { flood: 2, wind: 1.9, surge: 1.7, drought: 1.1, heat: .9, cropClaims: 5 }
 
 export const DEFAULTS = {
   ssp: 1, year: 2050, spread: 1,          // spread: 0 = 10th percentile, 1 = median, 2 = 90th percentile of the CMIP6 ensemble
