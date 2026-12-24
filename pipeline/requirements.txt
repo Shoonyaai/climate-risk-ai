@@ -13,3 +13,5 @@ rasterio
 pystac-client
 pyarrow
 duckdb
+pdfplumber
+openpyxl

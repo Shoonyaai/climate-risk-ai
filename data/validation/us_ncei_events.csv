@@ -1,0 +1,113 @@
+Name,Disaster,begin,cost_musd_cpi,Deaths
+Southern Severe Storms and Flooding (April 1980),Flooding,19800410,2756.4,30
+Hurricane Allen (August 1980),Tropical Cyclone,19800807,2236.2,13
+Gulf States Storms and Flooding (December 1982-January 1983),Flooding,19821201,4946.2,45
+Western Storms and Flooding (December 1982-March 1983),Flooding,19821213,4828.7,50
+Hurricane Alicia (August 1983),Tropical Cyclone,19830817,9450.0,21
+Arizona Flooding (October 1983),Flooding,19830929,1252.0,14
+Hurricane Elena (September 1985),Tropical Cyclone,19850830,3788.4,4
+Hurricane Gloria (September 1985),Tropical Cyclone,19850926,2491.3,11
+Hurricane Juan (October 1985),Tropical Cyclone,19851027,4340.4,63
+"Virginia, West Virginia, Pennsylvania and Maryland Flooding (November 1985)",Flooding,19851103,4060.0,62
+Michigan Flooding (September 1986),Flooding,19860910,1144.0,10
+Tropical Storm Allison (June 1989),Tropical Cyclone,19890626,1485.9,11
+Hurricane Hugo (September 1989),Tropical Cyclone,19890921,22679.7,86
+Southern Flooding (May 1990),Flooding,19900511,2456.9,13
+Hurricane Bob (August 1991),Tropical Cyclone,19910818,3471.8,18
+Hurricane Andrew (August 1992),Tropical Cyclone,19920823,60480.0,61
+Hurricane Iniki (September 1992),Tropical Cyclone,19920911,6913.0,7
+Midwest Flooding (Summer 1993),Flooding,19930627,46323.6,48
+Tropical Storm Alberto (July 1994),Tropical Cyclone,19940707,2126.8,32
+Texas Flooding (October 1994),Flooding,19941016,2110.0,19
+California Flooding (January-March 1995),Flooding,19950101,5250.0,27
+Hurricane Erin (August 1995),Tropical Cyclone,19950801,1751.0,6
+Hurricane Marilyn (September 1995),Tropical Cyclone,19950915,4326.0,13
+Hurricane Opal (October 1995),Tropical Cyclone,19951004,9612.5,27
+Pacific Northwest Severe Flooding (February 1996),Flooding,19960207,2056.9,9
+Hurricane Fran (September 1996),Tropical Cyclone,19960905,10014.0,37
+New England Flooding (October 1996),Flooding,19961019,1352.0,1
+West Coast Flooding (December 1996-January 1997),Flooding,19970101,5973.6,36
+Northern Plains Flooding (Spring 1997),Flooding,19970203,7279.5,11
+Tropical Storm Frances (September 1998),Tropical Cyclone,19980808,1351.0,2
+Hurricane Bonnie (August 1998),Tropical Cyclone,19980827,1891.4,3
+Hurricane Georges (September 1998),Tropical Cyclone,19980920,11550.1,16
+Texas Flooding (October 1998),Flooding,19981016,1808.8,31
+Hurricane Floyd (September 1999),Tropical Cyclone,19990914,12203.2,77
+South Florida Flooding (October 2000),Flooding,20001003,1629.0,3
+Tropical Storm Allison (June 2001),Tropical Cyclone,20010605,15084.0,43
+Hurricane Lili (October 2002),Tropical Cyclone,20020801,1932.9,2
+Tropical Storm Isidore (September 2002),Tropical Cyclone,20020925,2001.0,5
+Hurricane Isabel (September 2003),Tropical Cyclone,20030918,9322.9,55
+Hurricane Charley (August 2004),Tropical Cyclone,20040813,26719.2,35
+Hurricane Frances (September 2004),Tropical Cyclone,20040903,16268.0,48
+Hurricane Ivan (September 2004),Tropical Cyclone,20040912,34031.0,57
+Hurricane Jeanne (September 2004),Tropical Cyclone,20040915,12444.5,28
+Hurricane Dennis (July 2005),Tropical Cyclone,20050709,4041.9,15
+Hurricane Katrina (August 2005),Tropical Cyclone,20050825,201297.5,1833
+Hurricane Rita (September 2005),Tropical Cyclone,20050920,29415.2,119
+Hurricane Wilma (October 2005),Tropical Cyclone,20051024,30020.0,35
+Northeast Flooding (June 2006),Flooding,20060625,2373.7,20
+Midwest Flooding (Summer 2008),Flooding,20080401,14937.8,24
+Hurricane Dolly (July 2008),Tropical Cyclone,20080723,1812.2,3
+Hurricane Gustav (September 2008),Tropical Cyclone,20080831,8635.7,53
+Hurricane Ike (September 2008),Tropical Cyclone,20080912,43198.4,112
+Georgia Flooding (September 2009),Flooding,20090919,1311.8,10
+Northeast Flooding (March 2010),Flooding,20100301,2692.6,11
+East/South Flooding and Severe Weather (May 2010),Flooding,20100430,3308.8,32
+Mississippi River flooding (April-May 2011),Flooding,20110401,4270.1,7
+Missouri River flooding (May-June 2011),Flooding,20110501,2863.3,5
+Hurricane Irene (August 2011),Tropical Cyclone,20110826,18756.7,45
+Tropical Storm Lee (September 2011),Tropical Cyclone,20110901,3492.4,21
+Hurricane Isaac (August 2012),Tropical Cyclone,20120826,3786.1,9
+Hurricane Sandy (October 2012),Tropical Cyclone,20121030,88453.9,159
+Illinois Flooding and Severe Weather (April 2013),Flooding,20130416,1464.7,4
+Colorado Flooding (September 2013),Flooding,20130910,2036.5,9
+Michigan and Northeast Flooding (August 2014),Flooding,20140811,1361.9,2
+Texas and Oklahoma Flooding and Severe Weather (May 2015),Flooding,20150523,3375.6,31
+South Carolina and East Coast Flooding (October 2015),Flooding,20151001,2657.6,25
+Texas and Louisiana Flooding (March 2016),Flooding,20160308,3052.1,5
+Houston Flooding (April 2016),Flooding,20160417,3559.1,8
+West Virginia Flooding and Ohio Valley Tornadoes (June 2016),Flooding,20160622,1288.5,23
+Louisiana Flooding (August 2016),Flooding,20160812,13300.0,13
+Hurricane Matthew (October 2016),Tropical Cyclone,20161008,13100.0,49
+California Flooding (February 2017),Flooding,20170208,1950.0,5
+Missouri and Arkansas Flooding and Central Severe Weather (May 2017),Flooding,20170425,2156.7,20
+Hurricane Harvey (August 2017),Tropical Cyclone,20170825,160000.0,89
+Hurricane Irma (September 2017),Tropical Cyclone,20170906,64000.0,97
+Hurricane Maria (September 2017),Tropical Cyclone,20170919,115200.0,2981
+Hurricane Florence (September 2018),Tropical Cyclone,20180913,30000.0,53
+Hurricane Michael (October 2018),Tropical Cyclone,20181010,31218.8,49
+Missouri River and North Central Flooding (March 2019),Flooding,20190314,13408.9,3
+Arkansas River Flooding (June 2019),Flooding,20190520,3720.8,5
+"Mississippi River, Midwest and Southern Flooding (July 2019)",Flooding,20190315,7649.6,4
+Hurricane Dorian (September 2019),Tropical Cyclone,20190828,1980.3,10
+Tropical Storm Imelda (September 2019),Tropical Cyclone,20190917,6150.0,5
+Hurricane Hanna (July 2020),Tropical Cyclone,20200725,1300.8,0
+Hurricane Isaias (August 2020),Tropical Cyclone,20200803,5756.1,16
+Hurricane Laura (August 2020),Tropical Cyclone,20200827,28090.3,42
+Hurricane Sally (September 2020),Tropical Cyclone,20200915,8801.5,5
+Hurricane Delta (October 2020),Tropical Cyclone,20201009,3469.3,5
+Hurricane Zeta (October 2020),Tropical Cyclone,20201028,5266.0,6
+Tropical Storm Eta (November 2020),Tropical Cyclone,20201108,1766.7,12
+California Flooding and Severe Weather (January 2021),Flooding,20210124,1325.0,2
+Louisiana Flooding (May 2021),Flooding,20210517,1569.6,5
+Tropical Storm Elsa (July 2021),Tropical Cyclone,20210707,1407.1,1
+Tropical Storm Fred (August 2021),Tropical Cyclone,20210816,1481.3,7
+Hurricane Ida (August 2021),Tropical Cyclone,20210829,84608.1,96
+Hurricane Nicholas (September 2021),Tropical Cyclone,20210914,1168.5,0
+Kentucky and Missouri Flooding (July 2022),Flooding,20220726,1567.6,42
+Hurricane Fiona (September 2022),Tropical Cyclone,20220917,2685.7,25
+Hurricane Ian (September 2022),Tropical Cyclone,20220928,119626.0,152
+Hurricane Nicole (November 2022),Tropical Cyclone,20221110,1081.2,5
+California Flooding (December 2022 - March 2023),Flooding,20221226,4725.0,22
+Fort Lauderdale Flash Flood (April 2023),Flooding,20230412,1144.0,0
+Typhoon Mawar (May 2023),Tropical Cyclone,20230524,4420.0,2
+Northeastern Flooding and North Central Severe Weather (July 2023),Flooding,20230709,2230.4,10
+Hurricane Idalia (August 2023),Tropical Cyclone,20230829,3559.7,5
+East Coast Storm and Flooding (December 2023),Flooding,20231216,1314.4,5
+Upper Midwest Flooding (June 2024),Flooding,20240616,1113.0,4
+Hurricane Beryl (July 2024),Tropical Cyclone,20240708,7219.0,46
+Hurricane Debby (August 2024),Tropical Cyclone,20240805,2476.0,17
+Hurricane Francine (September 2024),Tropical Cyclone,20240911,1291.0,0
+Hurricane Helene (September 2024),Tropical Cyclone,20240924,78721.0,219
+Hurricane Milton (October 2024),Tropical Cyclone,20241009,34250.0,32

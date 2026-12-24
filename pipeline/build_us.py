@@ -187,6 +187,9 @@ r5, r10 = roll(rain, 5), roll(rain, 10)
 by = lambda a: np.stack([a[:, yr == y].max(1) for y in Y], 1)
 rx1, rx5, rx10 = by(rain), by(r5), by(r10)
 g1, g5, g10 = gev_fit(rx1), gev_fit(rx5), gev_fit(rx10)
+g30, g60 = gev_fit(by(roll(rain, 30))), gev_fit(by(roll(rain, 60)))   # long wet spells: big rivers and groundwater answer to a month or two of rain
+def wet(n, m):   # n-day rain in a replay: the weeks before count (soaked ground) only where the event itself brought at least half of it
+    tot, own = roll(rain, n)[:, m], roll(rain * m, n)[:, m]; return np.where(own >= .5 * tot, tot, own)
 zs = lambda a: stats.norm.ppf((stats.rankdata(a, axis=1) - .4) / (a.shape[1] + .2))
 def loadings(Z_, K):
     U_, S_, _ = np.linalg.svd(Z_ - Z_.mean(1, keepdims=True), full_matrices=False); return U_[:, :K] * S_[:K] / math.sqrt(Z_.shape[1]) * .92
@@ -289,7 +292,7 @@ def ginv(g, p): p = np.clip(p, 1e-6, .999); return g[:, :1] + g[:, 1:2] * ((-np.
 reps = []
 for key, title, y, a, b in EV:
     m = (days >= a) & (days <= b)
-    eq = np.maximum.accumulate(np.maximum(r5[:, m], ginv(g5, gcdf(g10, r10[:, m]))), 1)
+    eq = np.maximum.accumulate(np.maximum.reduce([r5[:, m], ginv(g5, gcdf(g10, r10[:, m])), ginv(g5, gcdf(g30, wet(30, m))), ginv(g5, gcdf(g60, wet(60, m)))]), 1)
     reps.append(dict(id=key, title=title, year=y, start=a, rain=np.round(rain[:, m]).astype(int).T.tolist(), eq=np.round(eq).astype(int).T.tolist(), r1=np.round(np.maximum.accumulate(rain[:, m], 1)).astype(int).T.tolist()))
     print(key, "rarest 5-day rain, years:", round(float((1 / (1 - gcdf(g5, eq[:, -1:]))).max()), 0), "in", D.name[int(np.argmax(1 / (1 - gcdf(g5, eq[:, -1:]))))])
 dump("replays.json", reps)

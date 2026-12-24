@@ -5,7 +5,7 @@ Draws use a fixed seed: postcodes for the sample portfolio, a building's type an
 Environment Agency likelihood band a building's flood onset falls.
 Run: .venv/bin/python pipeline/build_uk.py
 """
-import glob, json, math, pathlib
+import glob, json, math, pathlib, re
 import numpy as np, pandas as pd
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi, stats
@@ -145,6 +145,24 @@ for k in range(3):                                          # outside England: t
         tot = bR[k, b] + bC[k, b]; a = tot[eng].sum() / max(1e-9, (proxy[k] * allb)[eng].sum()); est = a * proxy[k] * allb
         bR[k, b] = np.where(eng, bR[k, b], est * hs); bC[k, b] = np.where(eng, bC[k, b], est * (1 - hs))
 print("England, thousands in High/Medium/Low/Very low:", {s_: (bR[k] + bC[k])[:, eng].sum(1).round(-3) // 1000 for k, s_ in enumerate(("river", "surface", "coast"))})
+# Scotland, rivers and the sea: SEPA's National Flood Risk Assessment 2025 counts homes at 1 in 200 in each council (inside its
+# Potentially Vulnerable Areas). The terrain proxy found only 0.3 of them (validation layer), so each council's river and coast
+# bands are scaled to SEPA's count; surface water is left on the proxy, which already ranks councils as SEPA does.
+SEPA_F = ROOT.parents[1] / "data/validation/uk_scotland_la.csv"
+if SEPA_F.exists():
+    sepa = pd.read_csv(SEPA_F); key = lambda s: re.sub(r"[^a-z]", "", str(s).lower().replace("&", "and").replace("city of ", "").replace("na h-eileanan siar", "eilean siar"))
+    sepa = {key(r.la): r for r in sepa.itertuples()}; f200 = [1, 1, (math.log(200) - math.log(100)) / (math.log(1000) - math.log(100)), 0]
+    sco = (D.nation == "Scotland").values; scaled = 0
+    for k, src in ((0, "f"), (2, "c")):
+        shape = (bR[k] + bC[k])[:, sco].sum(1); shape = shape / max(1e-9, (shape * f200).sum())          # Scotland's band mix, per home at 1 in 200
+        for i in np.where(sco)[0]:
+            r = sepa.get(key(D.name[i]))
+            if r is None: continue
+            want = getattr(r, f"homes_{src}_medrisk"); have = (bR[k, :, i] * f200).sum()
+            if have > 0: m = want / have; bR[k, :, i] *= m; bC[k, :, i] *= m
+            elif want > 0: bR[k, :, i] = want * shape; bC[k, :, i] = want * shape * (1 - hs[i]) / max(hs[i], 1e-9)
+            scaled += 1
+    print("Scotland: river and coast bands scaled to SEPA in", scaled // 2, "councils; homes at 1 in 200:", round(float(sum((bR[k][:, sco] * np.array(f200)[:, None]).sum() for k in (0, 2)))))
 D["est"] = (~eng).astype(int)
 
 # ---------- rain: NASA POWER daily, one 0.5 degree cell per district ----------
@@ -166,6 +184,9 @@ r5, r10 = roll(rain, 5), roll(rain, 10)
 Y = np.arange(1981, 2025); by = lambda a: np.stack([a[:, yr == y].max(1) for y in Y], 1)
 rx1, rx5, rx10 = by(rain), by(r5), by(r10)
 g1, g5, g10 = gev_fit(rx1), gev_fit(rx5), gev_fit(rx10)
+g30, g60 = gev_fit(by(roll(rain, 30))), gev_fit(by(roll(rain, 60)))   # long wet spells: big rivers and groundwater answer to a month or two of rain
+def wet(n, m):   # n-day rain in a replay: the weeks before count (soaked ground) only where the event itself brought at least half of it
+    tot, own = roll(rain, n)[:, m], roll(rain * m, n)[:, m]; return np.where(own >= .5 * tot, tot, own)
 zs = lambda a: stats.norm.ppf((stats.rankdata(a, axis=1) - .4) / (a.shape[1] + .2))
 def loadings(Z, K):
     U, S_, _ = np.linalg.svd(Z - Z.mean(1, keepdims=True), full_matrices=False); return U[:, :K] * S_[:K] / math.sqrt(Z.shape[1]) * .92
@@ -277,7 +298,7 @@ def ginv(g, p): p = np.clip(p, 1e-6, .999); return g[:, :1] + g[:, 1:2] * ((-np.
 reps = []
 for key, title, y, a, b in EV:
     m = (days >= a) & (days <= b)
-    eq = np.maximum.accumulate(np.maximum(r5[:, m], ginv(g5, gcdf(g10, r10[:, m]))), 1)
+    eq = np.maximum.accumulate(np.maximum.reduce([r5[:, m], ginv(g5, gcdf(g10, r10[:, m])), ginv(g5, gcdf(g30, wet(30, m))), ginv(g5, gcdf(g60, wet(60, m)))]), 1)
     reps.append(dict(id=key, title=title, year=y, start=a, rain=np.round(rain[:, m]).astype(int).T.tolist(), eq=np.round(eq).astype(int).T.tolist(), r1=np.round(np.maximum.accumulate(rain[:, m], 1)).astype(int).T.tolist()))
     print(key, "rarest 5-day rain, years:", round(float((1 / (1 - gcdf(g5, eq[:, -1:]))).max()), 0))
 dump("replays.json", reps)

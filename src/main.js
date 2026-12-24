@@ -1,3 +1,4 @@
+import { validationShell, fillValidation } from './validation.js'
 import { Stage, assess } from './stage.js'
 import * as M from './model.js'
 import { num, inr, short, pct, signed, esc, sum } from './format.js'
@@ -237,7 +238,7 @@ function render() { if (!sim) return; if (view === 'india') { paintIndia(); righ
 function route() {
   const h = location.hash.slice(1) || 'india'; const next = ['india', 'assets', 'cities', 'events', 'method'].includes(h) ? h : 'india'; stop(); hideTip(); view = next
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
-  $('app').hidden = view === 'method'; $('doc').hidden = view !== 'method'; if (view === 'method') { $('doc').innerHTML = methodHtml({ base0, fin0, replays, REPORT, data, M, o }); return }
+  $('app').hidden = view === 'method'; $('doc').hidden = view !== 'method'; if (view === 'method') { $('doc').innerHTML = methodHtml({ base0, fin0, replays, REPORT, data, M, o }) + validationShell('in'); fillValidation(document.getElementById('validation')); return }
   stage.show(view === 'cities' ? 'city' : 'india'); bar(); left(); $('right').scrollTop = 0; $('foot').innerHTML = ''
   if (view === 'cities') openCity(); else if (view === 'events') { lastDay = -1; openEvent(state.event) } else { stage.home(); stale ? (stale = false, simulate()) : render() }
 }

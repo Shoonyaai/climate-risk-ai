@@ -1,0 +1,193 @@
+// Validation layer: runs the four flood models and checks them against government figures (data/validation/,
+// built by pipeline/validate_fetch.py and validate_build.py, plus the hand-checked figures.csv).
+// Writes data/validation/report.json and public/data/validation.json (for the method pages), and prints a table.
+//   node scripts/validate.mjs [in uk us ca] [--years 2000]
+import fs from 'node:fs'
+import * as U from '../src/uk/model.js'
+import * as I from '../src/model.js'
+
+const ROOT = new URL('../', import.meta.url), V = new URL('data/validation/', ROOT)
+import { pathToFileURL } from 'node:url'
+const CLI = import.meta.url === pathToFileURL(process.argv[1] || '').href
+const args = CLI ? process.argv.slice(2) : [], ONLY = args.filter(a => /^(in|uk|us|ca)$/.test(a))
+let YEARS = +(args[args.indexOf('--years') + 1] || 3000)
+const json = p => JSON.parse(fs.readFileSync(new URL(p, ROOT)))
+const sum = a => a.reduce((s, x) => s + x, 0)
+
+// ---------- small helpers ----------
+export function csv(name) {
+  const text = fs.readFileSync(new URL(name, V), 'utf8').replace(/\r/g, ''), rows = []
+  let row = [], f = '', q = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (q) { if (c === '"' && text[i + 1] === '"') { f += '"'; i++ } else if (c === '"') q = false; else f += c }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = '' } else if (c === '\n') { row.push(f); rows.push(row); row = []; f = '' } else f += c
+  }
+  if (f || row.length) { row.push(f); rows.push(row) }
+  const [h, ...body] = rows
+  return body.filter(r => r.length > 1).map(r => Object.fromEntries(h.map((k, j) => [k, r[j] !== '' && !isNaN(+r[j]) ? +r[j] : r[j]])))
+}
+const ranks = a => { const o = a.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]), r = new Array(a.length); let k = 0; while (k < o.length) { let j = k; while (j + 1 < o.length && o[j + 1][0] === o[k][0]) j++; for (let m = k; m <= j; m++) r[o[m][1]] = (k + j) / 2; k = j + 1 } return r }
+const pearson = (a, b) => { const n = a.length, ma = sum(a) / n, mb = sum(b) / n; let s = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2 } return s / Math.sqrt(sa * sb) }
+export const spearman = (a, b) => pearson(ranks(a), ranks(b))
+// the asset register's cost per kW of capacity, read from the pipeline that builds it
+const capexOf = reg => { const t = fs.readFileSync(new URL('pipeline/assets_build.py', ROOT), 'utf8'), m = t.match(new RegExp(`"${reg}": dict\\(([^)]*)\\)`)); return Object.fromEntries([...m[1].matchAll(/(\w+)=(\d+)/g)].map(x => [x[1], +x[2]])) }
+const fig = Object.fromEntries(csv('figures.csv').map(r => [r.id, r]))
+const CPI = csv('cpi.csv'), cpiOf = cc => { const m = new Map(CPI.filter(r => r.country === cc).map(r => [r.year, r.to2024])); return y => m.get(+y) }   // World Bank CPI, factor to 2024 prices
+
+// verdicts: a ratio within a factor of 2 agrees, within 3 is rough; a rank correlation of .6 is good, .4 fair
+export const verdictRatio = (r, tight = 2, loose = 3) => r === 0 ? 'too low' : !(r > 0) ? 'no data' : (r <= tight && r >= 1 / tight) ? 'agrees' : (r <= loose && r >= 1 / loose) ? 'rough' : r > 1 ? 'too high' : 'too low'
+export const verdictRank = r => r >= .6 ? 'good' : r >= .4 ? 'fair' : 'poor'
+const checks = []
+function check(c) {
+  if (c.model != null && c.official != null && c.kind !== 'rank') c.ratio = c.model / c.official
+  if (c.kind === 'range') c.verdict = c.model >= c.low && c.model <= c.high ? 'agrees' : c.model < c.low ? (c.model > c.low / 2 ? 'rough' : 'too low') : (c.model < c.high * 2 ? 'rough' : 'too high')
+  else if (c.kind === 'rank') c.verdict = verdictRank(c.rho)
+  else c.verdict = verdictRatio(c.ratio, c.tight, c.loose)
+  checks.push(c); return c
+}
+
+// ---------- UK-style models: UK, US, Canada ----------
+function ukStyle(cc, file, extra = {}) {
+  const read = n => json(`public/data/${cc === 'uk' ? 'uk' : cc}/${n}.json`)
+  const d = read(file), data = U.prepare(d, null), P = { ...U.TODAY, ...extra }, sim = U.simulate(data, P, { years: YEARS })
+  const econ = d.name.map((_, i) => sim.econ[0][i] + sim.econ[1][i] + sim.econ[2][i])
+  const resShare = i => d.vres[i] / Math.max(1e-9, d.vres[i] + d.vcom[i])
+  // properties flooding at least as often as 1 in rp, from source k (the likelihood bands, log-interpolated within a band)
+  const countAt = (k, i, rp, res = true, com = true) => {
+    let n = 0; const L = Math.log(rp)
+    for (let b = 0; b < 4; b++) { const [lo, hi] = data.bands[k][b], f = Math.min(1, Math.max(0, (L - Math.log(lo)) / (Math.log(hi) - Math.log(lo)))); n += f * ((res ? d.bR[k][b][i] : 0) + (com ? d.bC[k][b][i] : 0)) }
+    return n
+  }
+  return { d, data, P, sim, econ, resShare, countAt, replays: read('replays') }
+}
+
+function uk() {
+  const { d, data, P, econ, countAt, replays } = ukStyle('uk', 'lads'), k = cpiOf('uk'), E = d.code.map(c => c.startsWith('E'))
+  // England by district: properties at >1% a year from rivers and the sea (NAO flood risk tool, EA data 2020)
+  const nao = new Map(csv('uk_england_lad.csv').map(r => [r.code, r])), m = [], o = []
+  d.code.forEach((c, i) => { const r = nao.get(c); if (r && r.p1 > 0) { m.push(countAt(0, i, 100) + countAt(2, i, 100)); o.push(r.p1) } })
+  check({ country: 'uk', level: 'district', id: 'uk_eng_p1_total', metric: 'Properties in England at 1% or more a year from rivers and the sea', model: sum(m), official: sum(o), unit: 'properties', n: m.length, source: 'NAO flood risk tool (Environment Agency data, 2020)', note: `${m.length} of ${nao.size} districts matched by code` })
+  check({ country: 'uk', level: 'district', id: 'uk_eng_p1_rank', kind: 'rank', metric: 'Ranking of English districts by properties at 1% or more from rivers and the sea', rho: spearman(m, o), n: m.length, source: 'NAO flood risk tool (Environment Agency data, 2020)' })
+  // England, all likelihoods, by source (NaFRA2, 2024)
+  const allIn = (k, nat) => sum(d.name.map((_, i) => nat[i] ? countAt(k, i, 1e4) : 0))
+  check({ country: 'uk', level: 'national', id: 'uk_eng_rs_all', metric: 'Properties in England at any risk from rivers and the sea', model: allIn(0, E) + allIn(2, E), official: fig.uk_nafra_rs.value, unit: 'properties', source: 'Environment Agency NaFRA2 (2024)' })
+  check({ country: 'uk', level: 'national', id: 'uk_eng_sw_all', metric: 'Properties in England at any risk from surface water', model: allIn(1, E), official: fig.uk_nafra_sw.value, unit: 'properties', source: 'Environment Agency NaFRA2 (2024)' })
+  // Scotland by council: homes at medium likelihood (1 in 200) from rivers, the sea and surface water (SEPA NFRA 2025, summed over PVAs; banded counts at mid-points)
+  const norm = s => String(s).toLowerCase().replace(/&/g, 'and').replace(/city of |council|na h-eileanan siar|comhairle nan eilean siar/g, m => m.includes('eilean') ? 'eilean siar' : '').replace(/[^a-z]/g, '')
+  const sepa = new Map(csv('uk_scotland_la.csv').map(r => [norm(r.la), r])), sr = [], so = [], sw = [], swo = []
+  d.name.forEach((n, i) => { if (d.nation[i] !== 'Scotland') return; const r = sepa.get(norm(n)) ?? sepa.get(norm(n.replace(/^City of /, ''))); if (!r) return
+    sr.push(countAt(0, i, 200, true, false) + countAt(2, i, 200, true, false)); so.push(r.homes_f_medrisk + r.homes_c_medrisk); sw.push(countAt(1, i, 200, true, false)); swo.push(r.homes_sw_medrisk) })
+  check({ country: 'uk', level: 'district', id: 'uk_sco_rs_total', metric: 'Homes in Scotland at 1 in 200 from rivers and the sea', model: sum(sr), official: sum(so), unit: 'homes', n: sr.length, calibrated: true, source: 'SEPA National Flood Risk Assessment 2025 (Potentially Vulnerable Areas only)', note: 'used to set Scotland\'s river and coast counts, so not an independent check. SEPA counts only homes inside its 452 PVAs (about 90% of the risk) and gives banded counts, taken at their mid-points' })
+  check({ country: 'uk', level: 'district', id: 'uk_sco_rs_rank', kind: 'rank', metric: 'Ranking of Scottish councils by homes at 1 in 200 from rivers and the sea', rho: spearman(sr, so), n: sr.length, calibrated: true, source: 'SEPA NFRA 2025' })
+  check({ country: 'uk', level: 'district', id: 'uk_sco_sw_total', metric: 'Homes in Scotland at 1 in 200 from surface water', model: sum(sw), official: sum(swo), unit: 'homes', n: sw.length, source: 'SEPA NFRA 2025 (PVAs only)' })
+  check({ country: 'uk', level: 'district', id: 'uk_sco_sw_rank', kind: 'rank', metric: 'Ranking of Scottish councils by homes at 1 in 200 from surface water', rho: spearman(sw, swo), n: sw.length, source: 'SEPA NFRA 2025' })
+  const W = d.nation.map(n => n === 'Wales')
+  check({ country: 'uk', level: 'national', id: 'uk_wales_all', kind: 'range', metric: 'Properties in Wales at any flood risk', model: allIn(0, W) + allIn(1, W) + allIn(2, W), official: fig.uk_nrw_wales.value, low: fig.uk_nrw_wales.value, high: fig.uk_nrw_wales.high, unit: 'properties', source: 'Natural Resources Wales', note: 'model adds the three sources, so a property at risk from two counts twice' })
+  // replays against Environment Agency cost studies (property only, at 2024 prices; the model loss is repair cost to today's buildings in England)
+  for (const [id, f, scope] of [['summer07', 'uk_ea_2007', 'E'], ['winter14', 'uk_ea_2014', 'EW'], ['desmond15', 'uk_ea_2016', 'E'], ['ciara20', 'uk_ea_2020_total', 'E']]) {
+    const ev = replays.find(e => e.id === id), r = U.stress(data, P, ev, 0), F = fig[f], c = k(F.price_year)
+    const model = sum(d.code.map((cd, i) => (scope === 'E' ? cd.startsWith('E') : /^[EW]/.test(cd)) ? r.loss[i] : 0))
+    check({ country: 'uk', level: 'event', id: `uk_ev_${id}`, kind: F.low ? 'range' : 'ratio', metric: `${ev.title} (${ev.year}): loss to buildings`, model, official: F.value * c, low: F.low * c || undefined, high: F.high * c || undefined, unit: 'GBP m', source: `${F.publisher}: ${F.title}, p.${F.page || '-'}`, note: F.scope })
+  }
+}
+
+function us() {
+  const { d, data, P, sim, econ, replays } = ukStyle('us', 'counties', { excess: 1250, takeup: 30 })
+  const nat = sum(econ), ncei = csv('us_ncei_events.csv'), yrs = 45
+  const fl = sum(ncei.filter(e => e.Disaster === 'Flooding').map(e => e.cost_musd_cpi)) / yrs, tc = sum(ncei.filter(e => e.Disaster === 'Tropical Cyclone').map(e => e.cost_musd_cpi)) / yrs
+  check({ country: 'us', level: 'national', id: 'us_eal_ncei', kind: 'range', metric: 'Expected yearly flood loss, US', model: nat, low: fl, high: fl + tc, official: fl + tc / 2, unit: 'USD m', source: 'NOAA NCEI billion-dollar disasters 1980-2024 (CPI-adjusted)', note: `low: flood disasters only (${fl.toFixed(0)}); high: plus all tropical cyclone cost, wind included (${(fl + tc).toFixed(0)}); only events over $1bn are listed` })
+  const ny = csv('us_nfip_years.csv').filter(r => r.year >= 1995 && r.year <= 2024), nfipD = sum(ny.map(r => r.damage24)) / 30
+  check({ country: 'us', level: 'national', id: 'us_nfip_share', kind: 'range', metric: 'NFIP-insured flood damage as a share of modelled loss', model: nfipD / 1e6 / nat, low: .15, high: .45, unit: 'share', source: 'FEMA OpenFEMA NFIP claims 1995-2024 (building and contents damage, 2024 prices)', note: `NFIP damage ${(nfipD / 1e9).toFixed(1)}bn a year; NFIP covers about 4.7m policies, roughly a third of homes in the 1% floodplain and few outside it` })
+  // counties: rank against NFIP damage (insured damage is a biased but direct record of where floods hurt)
+  const nf = new Map(csv('us_nfip_county.csv').map(r => [String(r.fips).padStart(5, '0'), r])), a = [], b = []
+  d.code.forEach((c, i) => { const r = nf.get(c); if (r && r.damage24 > 0 && econ[i] > 0) { a.push(econ[i]); b.push(r.damage24) } })
+  check({ country: 'us', level: 'county', id: 'us_county_nfip_rank', kind: 'rank', metric: 'Ranking of counties by flood loss against NFIP claims damage', rho: spearman(a, b), n: a.length, source: 'FEMA OpenFEMA NFIP claims 1995-2024' })
+  // states: rank against NOAA flood + tropical cyclone cost
+  const st = csv('us_ncei_state.csv'), byS = {}; d.state.forEach((s, i) => { byS[s] = (byS[s] || 0) + econ[i] })
+  const sa = [], sb = []; for (const r of st) if (byS[r.state] > 0 && r.flood_musd_yr + r.tc_musd_yr > 0) { sa.push(byS[r.state]); sb.push(r.flood_musd_yr + r.tc_musd_yr) }
+  check({ country: 'us', level: 'state', id: 'us_state_ncei_rank', kind: 'rank', metric: 'Ranking of states by flood loss against NOAA flood and hurricane cost', rho: spearman(sa, sb), n: sa.length, source: 'NOAA NCEI billion-dollar disasters by state 1980-2024' })
+  const sNF = {}; for (const r of nf.values()) sNF[r.state] = (sNF[r.state] || 0) + r.damage24
+  const xa = [], xb = []; for (const s in byS) if (sNF[s] > 0) { xa.push(byS[s]); xb.push(sNF[s]) }
+  check({ country: 'us', level: 'state', id: 'us_state_nfip_rank', kind: 'rank', metric: 'Ranking of states by flood loss against NFIP claims damage', rho: spearman(xa, xb), n: xa.length, source: 'FEMA OpenFEMA NFIP claims 1995-2024' })
+  // asset values: the register's cost per kW of capacity against EIA's 2023 study (Table 1-2)
+  const capex = capexOf('US')
+  for (const [t, id] of [['Coal', 'us_eia_coal'], ['Gas', 'us_eia_gas'], ['Nuclear', 'us_eia_nuclear'], ['Hydro', 'us_eia_hydro'], ['Wind', 'us_eia_wind'], ['Solar', 'us_eia_solar'], ['Geothermal', 'us_eia_geothermal'], ['Storage', 'us_eia_storage']]) {
+    const F = fig[id]; check({ country: 'us', level: 'asset', id: `us_capex_${t.toLowerCase()}`, metric: `Value of ${t.toLowerCase()} plants per kW of capacity`, model: capex[t], official: F.value, unit: 'USD per kW', tight: 1.5, loose: 2.5, source: `${F.publisher}: ${F.title}, p.${F.page}`, note: F.scope })
+  }
+  // replays: NFIP damage for the event (lower bound: insured only) and NOAA cost (upper bound: all damage, wind included for hurricanes)
+  const nfe = csv('us_nfip_events.csv')
+  const EV = { flood93: ['Midwest Flooding', /Midwest Flooding \(Summer 1993\)/], louisiana16: ['Mid-summer severe storms', /Louisiana Flooding \(August 2016\)/, 'LA'], harvey17: ['Hurricane Harvey', /Hurricane Harvey/],
+    florence18: ['Hurricane Florence', /Hurricane Florence/], midwest19: ['March 2019 Midwest Flooding', /Missouri River and North Central Flooding/], helene24: ['Hurricane Helene', /Hurricane Helene/] }
+  for (const ev of replays) {
+    const [nfName, re, st1] = EV[ev.id] || []; if (!nfName) continue
+    const r = U.stress(data, P, ev, 0), lo = sum(nfe.filter(x => x.event === nfName && (!st1 || x.state === st1) && Math.abs(x.year - ev.year) <= 1).map(x => x.damage24)) / 1e6
+    const hi = sum(ncei.filter(x => re.test(x.Name)).map(x => x.cost_musd_cpi))
+    check({ country: 'us', level: 'event', id: `us_ev_${ev.id}`, kind: 'range', metric: `${ev.title} (${ev.year}): loss to buildings`, model: r.econ, low: lo, high: hi || lo * 5, official: Math.sqrt(lo * (hi || lo * 5)), unit: 'USD m', source: 'FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices', note: 'NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too' })
+  }
+}
+
+function ca() {
+  const { d, data, P, econ, resShare, replays } = ukStyle('ca', 'divisions', { excess: 2500, takeup: 30 }), k = cpiOf('ca')
+  const res = d.name.map((_, i) => econ[i] * resShare(i)), tf = csv('ca_taskforce_province.csv')
+  const byP = {}; d.state.forEach((s, i) => { byP[s] = (byP[s] || 0) + res[i] })
+  check({ country: 'ca', level: 'national', id: 'ca_res_aal', metric: 'Expected yearly flood loss to homes, Canada', model: sum(res), official: fig.ca_tf_aal.value, unit: 'CAD m', source: 'Task Force on Flood Insurance and Relocation (2022), p.42', note: 'Task Force: mean of six commercial model estimates, structure and contents, 2020 data' })
+  const pa = tf.map(r => byP[r.prov] || 0), pb = tf.map(r => r.aal_m)
+  check({ country: 'ca', level: 'province', id: 'ca_prov_rank', kind: 'rank', metric: 'Ranking of provinces by loss to homes against the Task Force', rho: spearman(pa, pb), n: pa.length, source: 'Task Force (2022), Table 1' })
+  for (const r of tf) check({ country: 'ca', level: 'province', id: `ca_prov_${r.prov}`, metric: `Expected yearly flood loss to homes, ${r.prov}`, model: byP[r.prov] || 0, official: r.aal_m, unit: 'CAD m', source: 'Task Force (2022), Table 1, p.42' })
+  // flood extents: share of a city's buildings in the official 1-in-100 floodplain, against Aqueduct's ~1 km map that the
+  // divisions otherwise use (the model now takes the official share: calibrated)
+  for (const c of d.cityfp || []) check({ country: 'ca', level: 'city', id: `ca_fp_${c.city}`, metric: `${c.city}: share of buildings in the 1-in-100 river floodplain, Aqueduct against the official map`, model: c.aqueduct * 100, official: c.official * 100, unit: '%', calibrated: true, source: c.source, note: 'the model now uses the official share in this division' })
+  const capex = capexOf('CA'), sc = fig.ca_site_c
+  check({ country: 'ca', level: 'asset', id: 'ca_capex_hydro', metric: 'Value of hydro plants per kW of capacity', model: capex.Hydro * 1.37, official: sc.value, unit: 'CAD per kW', source: `${sc.publisher}: ${sc.title}`, note: 'the register values plants at a global overnight cost; recent Canadian dams cost several times more per kW, but most of that is dam and civil works that floods rarely damage' })
+  // replays against the Canadian Disaster Database (2024 dollars)
+  const cdd = csv('ca_cdd_floods.csv'), EV = { saguenay96: 580, alberta13: 1056, toronto13: 1052, bc21: 1555 }
+  for (const ev of replays) {
+    const id = EV[ev.id]; if (!id) continue
+    const row = cdd.find(r => r.EVENT_ID === id), r = U.stress(data, P, ev, 0), tot = row.total_cost24 / 1e6, ins = row.insurance_payments24 / 1e6
+    check({ country: 'ca', level: 'event', id: `ca_ev_${ev.id}`, kind: tot > 0 ? 'ratio' : 'range', metric: `${ev.title} (${ev.year}): loss to buildings`, model: r.econ, official: tot > 0 ? tot : ins, low: tot > 0 ? undefined : ins, high: tot > 0 ? undefined : ins * 6, unit: 'CAD m', source: `Canadian Disaster Database, event ${id}`, note: tot > 0 ? 'total cost (all public, private and insured costs)' : 'only the insured cost is recorded: total damage is a few times larger' })
+  }
+}
+
+// ---------- India ----------
+const IN_MERGE = { Uttarakhand: 'Uttar Pradesh', Jharkhand: 'Bihar', Chhattisgarh: 'Madhya Pradesh', Telangana: 'Andhra Pradesh', Ladakh: 'Jammu and Kashmir', 'Dadra and Nagar Haveli and Daman and Diu': 'Daman and Diu', 'Dadra and Nagar Haveli': 'Daman and Diu' }
+function india() {
+  const data = I.prepare(json('public/data/districts.json'), json('public/data/ocean.json'), json('public/data/stochastic.json')), d = data.d
+  const sim = I.simulate(data, I.TODAY, { years: YEARS }), flood = d.name.map((_, i) => sim.econ[0][i] + sim.econ[2][i]), unit = s => IN_MERGE[s] || s
+  const byS = {}; d.state.forEach((s, i) => { byS[unit(s)] = (byS[unit(s)] || 0) + flood[i] })
+  // CWC: 1985-2016 average at 2024 prices; states carved out in 2000 and 2014 are merged back into their parents
+  const cwc = csv('in_cwc_state_year.csv').filter(r => r.year >= 1985 && r.year <= 2016 && r.total_cr24 >= 0), byC = {}
+  for (const r of cwc) byC[unit(r.state)] = (byC[unit(r.state)] || 0) + r.total_cr24 / 32
+  const keys = Object.keys(byC).filter(s => byS[s] > 0 && byC[s] > 0), a = keys.map(s => byS[s]), b = keys.map(s => byC[s])
+  check({ country: 'in', level: 'national', id: 'in_cwc_total', kind: 'range', metric: 'Expected yearly flood and surge loss, India', model: sum(flood), official: sum(Object.values(byC)), low: sum(Object.values(byC)), high: sum(Object.values(byC)) * 6, unit: 'INR crore', source: 'Central Water Commission state-wise flood damage 1985-2016, at 2024 prices', note: 'CWC records damage to crops, houses and public utilities reported by states; it is known to undercount private property, so the model should sit above it' })
+  check({ country: 'in', level: 'state', id: 'in_cwc_rank', kind: 'rank', metric: 'Ranking of states by flood loss against CWC damage records', rho: spearman(a, b), n: keys.length, source: 'Central Water Commission 1985-2016' })
+  const top = keys.map((s, j) => [s, a[j] / sum(a), b[j] / sum(b)]).sort((x, y) => y[2] - x[2]).slice(0, 8)
+  for (const [s, m, o] of top) check({ country: 'in', level: 'state', id: `in_share_${s.replace(/\W/g, '')}`, metric: `${s}: share of India's flood loss`, model: m * 100, official: o * 100, unit: '%', source: 'Central Water Commission 1985-2016' })
+  // events
+  const reps = json('public/data/replays.json'), k = cpiOf('in')
+  const cwcAt = (s, y) => cwc.find(r => r.state === s && r.year === y)?.total_cr24
+  const EV = { kerala18: [fig.in_kerala18.value * k(2018), 'Kerala PDNA 2018: damage and losses, p.14'], chennai15: [cwcAt('Tamil Nadu', 2015), 'CWC: Tamil Nadu damage in 2015'],
+    mumbai05: [cwcAt('Maharashtra', 2005), 'CWC: Maharashtra damage in 2005'] }   // cyclone replays are left out: CWC flood damage leaves out wind
+  for (const [id, [off, src]] of Object.entries(EV)) {
+    const ev = reps.find(e => e.id === id); if (!ev || !(off > 0)) continue
+    check({ country: 'in', level: 'event', id: `in_ev_${id}`, metric: `${ev.title || id} (${ev.year || ''}): economic loss`, model: I.replay(data, I.TODAY, ev).econ, official: off, unit: 'INR crore', loose: 4, source: src + ', at 2024 prices', note: 'model: today\'s exposure, all lines; CWC is what the state reported' })
+  }
+}
+
+const RUN = { uk, us, ca, in: india }
+// Run the checks for some countries; returns every check made. Used by the command line below and by tests/validation.test.js.
+export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
+  YEARS = years; checks.length = 0
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  return checks.slice()
+}
+
+if (CLI) {
+  runChecks(ONLY.length ? ONLY : undefined, YEARS, console.error)
+  const fmt = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 100 ? Math.round(x).toLocaleString('en') : (+x).toPrecision(3)
+  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
+  const tally = checks.filter(c => !c.calibrated).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
+  console.log(tally)
+  const out = { generated: new Date().toISOString().slice(0, 10), years: YEARS, checks, tally }
+  if (!ONLY.length) { fs.writeFileSync(new URL('report.json', V), JSON.stringify(out, null, 1)); fs.writeFileSync(new URL('public/data/validation.json', ROOT), JSON.stringify(out)) }
+}

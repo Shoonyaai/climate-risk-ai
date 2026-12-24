@@ -11,7 +11,8 @@ All report AEP and OEP exceedance curves, return periods with TVaR, the chance o
 
     npm install
     npm run dev        # http://localhost:5173 (India), /uk.html (UK), /us.html (US), /ca.html (Canada)
-    npm test           # model and calibration tests
+    npm test           # model, calibration and validation tests
+    npm run validate   # check all four models against government figures (data/validation)
     npm run build      # static site in dist/
 
 The built data is in `public/data`, `public/data/uk`, `public/data/us` and `public/data/ca`. To rebuild it from the open sources (no API keys):
@@ -33,12 +34,18 @@ The built data is in `public/data`, `public/data/uk`, `public/data/us` and `publ
 | `pipeline/s2.py`, `pipeline/buildings.py`, `pipeline/city_bld.py` | City twins: Sentinel-2 images, Overture building footprints, WSF 3D heights |
 | `pipeline/stations.py` | India: NOAA GHCN-Daily weather stations |
 | `pipeline/assets_fetch.py`, `pipeline/aqueduct.py`, `pipeline/assets_build.py`, `pipeline/ea_query.py` | Real assets for both countries (`npm run data:assets`): Overture buildings and places, WRI power plants, OurAirports, Natural Earth ports, valued with GEM (the NSI's cost per m² in the US), IEA and WSF 3D; flood depths from WRI Aqueduct; in the US from FEMA's zone and flood elevation at each asset (`npm run data:assets:us`); in England, the Environment Agency's maps read at each asset. The EA service is rate limited, so `ea_query.py` takes a few hours and resumes where it stopped |
+| `pipeline/validate_fetch.py`, `pipeline/validate_build.py` | Validation layer (`npm run data:validation`): downloads government sources to `data/raw/validation` (FEMA NFIP claims, NOAA billion-dollar disasters, EIA plant costs; Defra, NAO and SEPA flood risk counts, Environment Agency flood cost studies; Central Water Commission flood damage and the Kerala PDNA; the Canadian Disaster Database, the federal Task Force report, the Toronto (TRCA) and Calgary 1-in-100 floodplains) and writes tidy tables to `data/validation` |
+| `scripts/validate.mjs` | Runs the models and checks them against `data/validation` and the hand-checked `data/validation/figures.csv` (each figure with its publisher, URL and page); writes `data/validation/report.json` and the "Checked against government figures" table on each method page |
 | `src/model.js`, `src/uk/model.js` | Loss and insurance models, no DOM |
 | `src/risk.js` | Shared metrics: AEP, OEP, TVaR, multi-year chance, ratings, adaptation value |
 | `src/stage.js` | 3D scenes for any region |
 | `src/main.js`, `src/uk/main.js`, `src/us/main.js`, `src/ca/main.js` | Panels, controls and routing |
 
 No data is synthetic. Values come from GEM replacement costs shared out by census (India) and VOA stock (UK); UK flood exposure comes from the Environment Agency's postcode counts; city buildings are real Overture footprints; India's stations are real NOAA, GloFAS and PSMSL records. Where something is drawn at random (the UK portfolio's postcodes, a building's place within its flood band, resampled cyclone tracks), it is drawn from the distribution of real data. Each app lists every source, estimate and fitted constant under "Data and method". These are screening models, not pricing tools.
+
+## Validation
+
+Each model is checked against government figures at every level the sources allow: national loss estimates (NOAA, the Canadian Task Force, CWC), states and provinces, counties and districts (FEMA NFIP claims, NAO/Environment Agency and SEPA counts), city floodplains (TRCA, City of Calgary), power plant costs (EIA, Government of BC) and the recorded cost of past floods (Environment Agency studies, NFIP, NOAA, the Canadian Disaster Database, the Kerala PDNA). Checks within a factor of 2 (or a rank correlation of 0.6) agree; `tests/validation.test.js` holds the model to the ones that agree today. Where a gap had a clear cause the model was refined, and the check that drove it is marked *calibrated*: Scotland's river and coast counts now follow SEPA, Toronto's and Calgary's river floodplains follow the official maps, and replays judge a storm by its 30 and 60-day rain as well as its 5-day rain. Known misses are listed on each method page: replays of past floods still read low (coarse rain, no snowmelt, flash floods or dike breaches), and India's state shares differ from CWC records in Andhra Pradesh, Karnataka, Kerala and Himachal Pradesh.
 
 The `data/raw/real` downloads are large (ONS Postcode Directory about 250 MB, VOA tables, EA postcode files). Fetch them as listed in `pipeline/uk_real.py` before running `build_uk.py`.
 

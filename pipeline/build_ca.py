@@ -192,6 +192,9 @@ r5, r10 = roll(rain, 5), roll(rain, 10)
 by = lambda a: np.stack([a[:, yr == y].max(1) for y in Y], 1)
 rx1, rx5, rx10 = by(rain), by(r5), by(r10)
 g1, g5, g10 = gev_fit(rx1), gev_fit(rx5), gev_fit(rx10)
+g30, g60 = gev_fit(by(roll(rain, 30))), gev_fit(by(roll(rain, 60)))   # long wet spells: big rivers and groundwater answer to a month or two of rain
+def wet(n, m):   # n-day rain in a replay: the weeks before count (soaked ground) only where the event itself brought at least half of it
+    tot, own = roll(rain, n)[:, m], roll(rain * m, n)[:, m]; return np.where(own >= .5 * tot, tot, own)
 zs = lambda a: stats.norm.ppf((stats.rankdata(a, axis=1) - .4) / (a.shape[1] + .2))
 def loadings(Z_, K):
     U_, S_, _ = np.linalg.svd(Z_ - Z_.mean(1, keepdims=True), full_matrices=False); return U_[:, :K] * S_[:K] / math.sqrt(Z_.shape[1]) * .92
@@ -234,6 +237,17 @@ gn = list(sl); gdist = np.array([[math.hypot((sl[g_]["ll"][0] - x) * COSL, sl[g_
 gauge = gdist.argmin(1).tolist()
 far = gdist.min(1) > 250                                     # inland and the Great Lakes: no tidal coast, so any coastal count is river
 for b in range(4): bR[0, b] += np.where(far, bR[2, b], 0); bC[0, b] += np.where(far, bC[2, b], 0); bR[2, b] = np.where(far, 0, bR[2, b]); bC[2, b] = np.where(far, 0, bC[2, b])
+# Where a city publishes its 1-in-100 floodplain, its share of buildings replaces Aqueduct's in that division (river bands scaled,
+# their mix kept). Aqueduct's ~1 km cells put 30% of Toronto's buildings in the 1-in-100 river floodplain; TRCA's map has 0.7%.
+CITY_F = ROOT.parents[1] / "data/validation/city_extent.csv"
+CITYFP = []
+if CITY_F.exists():
+    for r in pd.read_csv(CITY_F).itertuples():
+        if r.country != "ca" or r.division not in list(D.name): continue
+        i = list(D.name).index(r.division); have = (bR[0, 0, i] + bC[0, 0, i]) / max(1, allb[i])
+        if have > 0: m = r.share / have; bR[0, :, i] *= m; bC[0, :, i] *= m
+        CITYFP.append(dict(i=i, city=r.city, aqueduct=round(float(have), 4), official=float(r.share), source=r.source))
+        print(f"{r.city}: river floodplain share {have * 100:.1f}% -> {r.share * 100:.2f}% from the official map")
 print("buildings by band, thousands (river, surface, coast):", [np.round((bR[k] + bC[k]).sum(1) / 1e3).tolist() for k in range(3)],
       f"; 1 in 100 or more often, river or sea: {(bR[0, 0] + bC[0, 0] + bR[2, 0] + bC[2, 0]).sum() / allb.sum() * 100:.1f}% of buildings")
 coastal = (bR[2] + bC[2]).sum(0) > 0; ci = np.where(coastal)[0]
@@ -254,6 +268,7 @@ d |= dict(g1=R(g1, 3), g5=R(g5, 3), g10=R(g10, 3), cmip=cmip, warm=R(warm, 2), g
           L5=np.round(L5 * 1000).astype(int).tolist(), L1=np.round(L1 * 1000).astype(int).tolist(), LC=np.round(LC * 1000).astype(int).tolist(), sea=sl, rivers=gl,
           bands=BANDS, shape=SHAPE, ratio=round(RATIO, 3), deprat=round(DEPR, 3), cost=R(COSTM2, 0), sfha_us=round(float(sfha.mean()), 4), aq_us=round(float(fus.mean()), 4))
 d["lambda"] = [2, 3, 1.5]; d["cal"] = CAL
+d["cityfp"] = CITYFP
 dump("divisions.json", d)
 
 # ---------- sample portfolio: 2,500 real building records ----------
@@ -299,7 +314,7 @@ def ginv(g_, p): p = np.clip(p, 1e-6, .999); return g_[:, :1] + g_[:, 1:2] * ((-
 reps = []
 for key, title, y, a, b, bx in EV:
     m = (days >= a) & (days <= b); inb = ((D.lon >= bx[0]) & (D.lon <= bx[2]) & (D.lat >= bx[1]) & (D.lat <= bx[3])).values[:, None]
-    eq = np.maximum.accumulate(np.maximum(r5[:, m], ginv(g5, gcdf(g10, r10[:, m]))), 1) * inb; rn = rain[:, m] * inb
+    eq = np.maximum.accumulate(np.maximum.reduce([r5[:, m], ginv(g5, gcdf(g10, r10[:, m])), ginv(g5, gcdf(g30, wet(30, m))), ginv(g5, gcdf(g60, wet(60, m)))]), 1) * inb; rn = rain[:, m] * inb
     reps.append(dict(id=key, title=title, year=y, start=a, rain=np.round(rn).astype(int).T.tolist(), eq=np.round(eq).astype(int).T.tolist(), r1=np.round(np.maximum.accumulate(rn, 1)).astype(int).T.tolist()))
     rpy = np.where(inb[:, 0], 1 / (1 - gcdf(g5, eq[:, -1:]))[:, 0], 0)
     print(key, int(inb.sum()), "divisions; rarest 5-day rain, years:", round(float(rpy.max()), 0), "in", D.name[int(np.argmax(rpy))])

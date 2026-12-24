@@ -1,3 +1,4 @@
+import { validationShell, fillValidation } from '../validation.js'
 import { Stage, assess } from '../stage.js'
 import { cellDepth } from '../model.js'
 import * as M from './model.js'
@@ -291,7 +292,7 @@ function route() {
   const h = location.hash.slice(1) || 'map'; view = ['map', 'dashboard', 'portfolio', 'assets', 'cities', 'stress', 'method'].includes(h) ? h : 'map'; hideTip()
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   $('app').hidden = view === 'method'; $('doc').hidden = view !== 'method'; $('app').classList.toggle('wide', view === 'dashboard'); $('dash').hidden = view !== 'dashboard'
-  if (view === 'method') { $('doc').innerHTML = methodHtml({ d, data, M, base0, fin0, S0, events, REPORT, gbp, num }); return }
+  if (view === 'method') { $('doc').innerHTML = methodHtml({ d, data, M, base0, fin0, S0, events, REPORT, gbp, num }) + validationShell('uk'); fillValidation(document.getElementById('validation')); return }
   left(); bar(); $('right').scrollTop = 0; $('foot').innerHTML = ''
   if (view === 'dashboard') { render(); background(); return }
   stage.show(view === 'cities' ? 'city' : 'india')
