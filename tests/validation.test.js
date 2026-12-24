@@ -1,0 +1,31 @@
+// The validation layer as tests: the model must keep agreeing with the government figures it agrees with today.
+// Checks against sources used to calibrate the model are skipped; known misses (past-flood replays, India's
+// state shares) are reported on the method pages, not tested. Needs only data/validation, which is in git.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const has = fs.existsSync(new URL('../data/validation/cpi.csv', import.meta.url))
+const { runChecks } = await import('../scripts/validate.mjs')
+const checks = has ? runChecks(['in', 'uk', 'us', 'ca'], 1500) : [], get = id => checks.find(c => c.id === id)
+const within = (c, f) => assert.ok(c.ratio >= 1 / f && c.ratio <= f, `${c.metric}: model ${c.model.toFixed(1)} vs ${c.official.toFixed(1)} (x${c.ratio.toFixed(2)})`)
+
+test('national totals agree with government estimates', { skip: !has }, () => {
+  within(get('ca_res_aal'), 1.6)                                           // Task Force: residential AAL
+  within(get('uk_eng_rs_all'), 1.3)                                        // EA NaFRA2: properties at risk from rivers and the sea
+  within(get('uk_eng_sw_all'), 2)                                          // EA NaFRA2: surface water
+  for (const id of ['us_eal_ncei', 'us_nfip_share', 'in_cwc_total']) assert.equal(get(id).verdict, 'agrees', get(id).metric)
+})
+test('regions rank as the government records rank them', { skip: !has }, () => {
+  for (const [id, min] of [['us_county_nfip_rank', .6], ['us_state_ncei_rank', .55], ['us_state_nfip_rank', .65], ['uk_eng_p1_rank', .75], ['uk_sco_sw_rank', .7], ['ca_prov_rank', .85], ['in_cwc_rank', .45]])
+    assert.ok(get(id).rho >= min, `${get(id).metric}: rho ${get(id).rho.toFixed(2)} < ${min}`)
+})
+test('every Canadian province is within a factor of 2.5 of the Task Force', { skip: !has }, () => {
+  for (const c of checks.filter(c => /^ca_prov_[A-Z]{2}$/.test(c.id))) within(c, 2.5)
+})
+test('official floodplains and Scottish counts are applied where they calibrate the model', { skip: !has }, () => {
+  within(get('uk_sco_rs_total'), 1.05)
+  assert.ok(checks.filter(c => c.id.startsWith('ca_fp_')).length >= 2, 'city floodplain checks present')
+})
+test('replays: the big US floods land within NFIP and NOAA bounds', { skip: !has }, () => {
+  for (const id of ['us_ev_flood93', 'us_ev_harvey17', 'us_ev_florence18']) assert.equal(get(id).verdict, 'agrees', get(id).metric)
+})

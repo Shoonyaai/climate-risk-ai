@@ -1,0 +1,318 @@
+code,name,p1,p01,p001
+E07000223,Adur District,257,4866,4866
+E07000026,Allerdale District (B),3024,5599,5676
+E07000032,Amber Valley District (B),1634,2832,2845
+E07000224,Arun District,2655,6937,7546
+E07000170,Ashfield District,702,822,822
+E07000105,Ashford District (B),1079,2204,3088
+E07000004,Aylesbury Vale District,1561,3146,3459
+E07000200,Babergh District,957,1335,1342
+E09000002,Barking and Dagenham London Boro,446,5214,10939
+E09000003,Barnet London Boro,1986,3254,3431
+E08000016,Barnsley District (B),1134,1539,1572
+E07000027,Barrow-in-Furness District (B),1331,1764,1786
+E07000066,Basildon District (B),355,903,1032
+E07000084,Basingstoke and Deane District (B),1636,1866,1866
+E07000171,Bassetlaw District,3724,5895,5901
+E06000022,Bath and North East Somerset,4756,6867,6878
+E06000055,Bedford (B),1139,2762,2921
+E09000004,Bexley London Boro,745,856,14285
+E08000025,Birmingham District (B),9476,13390,14152
+E07000129,Blaby District,812,1039,1039
+E06000008,Blackburn with Darwen (B),1729,2984,2984
+E06000009,Blackpool (B),673,4041,5778
+E07000033,Bolsover District,335,415,419
+E08000001,Bolton District (B),1992,2559,2580
+E07000136,Boston District (B),12547,38580,38584
+E06000058,"Bournemouth, Christchurch and Poole",2480,5800,5857
+E06000036,Bracknell Forest (B),1185,1560,1560
+E08000032,Bradford District (B),4943,7227,7327
+E07000067,Braintree District,1595,2332,2478
+E07000143,Breckland District,694,829,831
+E09000005,Brent London Boro,3316,4466,4479
+E07000068,Brentwood District (B),665,745,745
+E07000144,Broadland District,1271,1872,1881
+E09000006,Bromley London Boro,4599,6505,6505
+E07000234,Bromsgrove District,1184,1235,1235
+E07000095,Broxbourne District (B),1306,5405,6294
+E07000172,Broxtowe District (B),1343,8615,9090
+E07000117,Burnley District (B),476,1993,1993
+E08000002,Bury District (B),1568,2463,2586
+E08000033,Calderdale District (B),7435,8971,8982
+E07000008,Cambridge District (B),1427,1814,1828
+E09000007,Camden London Boro,0,0,0
+E07000192,Cannock Chase District,492,520,520
+E07000106,Canterbury District (B),5812,9629,10249
+E07000028,Carlisle District (B),1830,8111,8132
+E07000069,Castle Point District (B),63,166,20450
+E06000056,Central Bedfordshire,1482,2291,2593
+E07000130,Charnwood District (B),6288,9898,9898
+E07000070,Chelmsford District (B),1990,3583,3897
+E07000078,Cheltenham District (B),1815,2332,2332
+E07000177,Cherwell District,1402,2564,3051
+E06000049,Cheshire East (B),2429,4121,4173
+E06000050,Cheshire West and Chester (B),1262,4393,5011
+E07000034,Chesterfield District (B),1812,2319,2357
+E07000225,Chichester District,2370,6868,6868
+E07000005,Chiltern District,569,1145,1148
+E07000118,Chorley District (B),463,1244,1457
+E09000001,City and County of the City of London,5,5,744
+E06000023,City of Bristol (B),3537,15279,15808
+E06000015,City of Derby (B),8010,11767,11917
+E06000010,City of Kingston upon Hull (B),24174,132856,132857
+E06000016,City of Leicester (B),9546,15261,16083
+E06000018,City of Nottingham (B),4717,16043,16925
+E06000031,City of Peterborough (B),3730,5670,5831
+E06000026,City of Plymouth (B),825,2376,2517
+E06000044,City of Portsmouth (B),4814,8729,8729
+E06000045,City of Southampton (B),2528,3757,3759
+E06000021,City of Stoke-on-Trent (B),3825,5069,5069
+E09000033,City of Westminster London Boro,48,48,31428
+E08000031,City of Wolverhampton District (B),1408,1839,1839
+E07000071,Colchester District (B),1055,2346,4679
+E07000029,Copeland District (B),1416,3512,3675
+E07000150,Corby District (B),266,899,899
+E06000052,Cornwall,12901,16168,16559
+E07000079,Cotswold District,4132,5085,5085
+E06000047,County Durham,3826,5622,5644
+E06000019,County of Herefordshire,5967,8544,8900
+E08000026,Coventry District (B),1865,2364,2364
+E07000163,Craven District,4427,5425,5629
+E07000226,Crawley District (B),2933,4527,4527
+E09000008,Croydon London Boro,5030,5307,5307
+E07000096,Dacorum District (B),398,625,933
+E06000005,Darlington (B),1097,1658,1661
+E07000107,Dartford District (B),1023,2046,4527
+E07000151,Daventry District,546,719,734
+E07000035,Derbyshire Dales District,2892,4171,4245
+E08000017,Doncaster District (B),21029,27185,32170
+E06000059,Dorset,6637,11673,12589
+E07000108,Dover District,1705,5277,5277
+E08000027,Dudley District (B),969,1396,1396
+E09000009,Ealing London Boro,1480,2226,3867
+E07000009,East Cambridgeshire District,2946,4161,4431
+E07000040,East Devon District,7942,10538,10684
+E07000085,East Hampshire District,1261,1535,1535
+E07000242,East Hertfordshire District,4009,8028,8633
+E07000137,East Lindsey District,15759,49427,49625
+E07000152,East Northamptonshire District,1046,1382,1382
+E06000011,East Riding of Yorkshire,20474,50527,51746
+E07000193,East Staffordshire District (B),1876,15260,15329
+E07000244,East Suffolk District,3950,9889,9990
+E07000061,Eastbourne District (B),1515,13959,13959
+E07000086,Eastleigh District (B),1911,2207,2393
+E07000030,Eden District,2189,3281,3301
+E07000207,Elmbridge District (B),5144,14222,14227
+E09000010,Enfield London Boro,4289,13019,14038
+E07000072,Epping Forest District,2496,5402,5862
+E07000208,Epsom and Ewell District (B),1012,1208,1208
+E07000036,Erewash District (B),1635,15173,17764
+E07000041,Exeter District (B),7897,9856,9856
+E07000087,Fareham District (B),521,1301,1301
+E07000010,Fenland District,16045,19078,19078
+E07000080,Forest of Dean District,1743,2495,2495
+E07000119,Fylde District (B),461,2448,3175
+E08000037,Gateshead District (B),404,1062,1062
+E07000173,Gedling District (B),3476,5752,5946
+E07000081,Gloucester District (B),5216,7589,7589
+E07000088,Gosport District (B),439,1016,1016
+E07000109,Gravesham District (B),26,1751,2645
+E07000145,Great Yarmouth District (B),1072,2960,11239
+E09000011,Greenwich London Boro,559,1161,31584
+E07000209,Guildford District (B),2378,3893,3893
+E09000012,Hackney London Boro,54,2772,3610
+E06000006,Halton (B),404,905,1219
+E07000164,Hambleton District,3638,4895,4922
+E09000013,Hammersmith and Fulham London Boro,35,35,76049
+E07000131,Harborough District,451,558,558
+E09000014,Haringey London Boro,602,7771,7772
+E07000073,Harlow District,181,474,507
+E07000165,Harrogate District (B),2267,4293,4664
+E09000015,Harrow London Boro,1916,2821,3373
+E07000089,Hart District,3892,4386,4486
+E06000001,Hartlepool (B),1002,1780,1799
+E07000062,Hastings District (B),746,2032,2047
+E07000090,Havant District (B),1882,3886,3902
+E09000016,Havering London Boro,803,2167,5145
+E07000098,Hertsmere District (B),1378,1905,2021
+E07000037,High Peak District (B),2043,2364,2380
+E09000017,Hillingdon London Boro,2504,5685,5907
+E07000132,Hinckley and Bosworth District (B),317,365,365
+E07000227,Horsham District,518,889,889
+E09000018,Hounslow London Boro,609,2212,20909
+E07000011,Huntingdonshire District,7483,12082,16559
+E07000120,Hyndburn District (B),775,1702,1844
+E07000202,Ipswich District (B),63,4622,4839
+E06000046,Isle of Wight,2110,3329,3333
+E06000053,Isles of Scilly,0,0,0
+E09000019,Islington London Boro,0,0,0
+E09000020,Kensington and Chelsea London Boro,15,15,5779
+E07000153,Kettering District (B),282,398,398
+E07000146,King's Lynn and West Norfolk District (B),19379,28435,32124
+E09000021,Kingston upon Thames London Boro,5656,9415,9415
+E08000034,Kirklees District (B),7844,12711,12727
+E08000011,Knowsley District (B),321,394,405
+E09000022,Lambeth London Boro,895,1124,25841
+E07000121,Lancaster District (B),2708,11678,13765
+E08000035,Leeds District (B),10939,14888,15075
+E07000063,Lewes District,1831,4700,4700
+E09000023,Lewisham London Boro,4069,6266,22952
+E07000194,Lichfield District,1129,1517,1619
+E07000138,Lincoln District (B),2501,10662,10688
+E08000012,Liverpool District (B),1795,3031,3043
+E06000032,Luton (B),1085,1510,1510
+E07000110,Maidstone District (B),3803,5746,5793
+E07000074,Maldon District (B),1662,5482,5970
+E07000235,Malvern Hills District,1288,2157,2177
+E08000003,Manchester District (B),2518,10605,10858
+E07000174,Mansfield District,382,585,585
+E06000035,Medway (B),2746,6850,8491
+E07000133,Melton District (B),1021,1914,2326
+E07000187,Mendip District,2948,3358,3359
+E09000024,Merton London Boro,3296,7648,7648
+E07000042,Mid Devon District,4140,5210,5246
+E07000203,Mid Suffolk District,1538,1906,1911
+E07000228,Mid Sussex District,419,551,567
+E06000002,Middlesbrough (B),818,1673,1673
+E06000042,Milton Keynes (B),746,1737,1990
+E07000210,Mole Valley District,1443,1953,1953
+E07000091,New Forest District,5073,6636,6837
+E07000175,Newark and Sherwood District,4405,9139,9250
+E08000021,Newcastle upon Tyne District (B),466,806,807
+E07000195,Newcastle-under-Lyme District (B),427,518,518
+E09000025,Newham London Boro,1445,22392,48395
+E07000043,North Devon District,4417,7496,7901
+E07000038,North East Derbyshire District,762,836,836
+E06000012,North East Lincolnshire (B),6113,16229,40694
+E07000099,North Hertfordshire District,566,626,632
+E07000139,North Kesteven District,3337,5656,5669
+E06000013,North Lincolnshire (B),14432,16292,16810
+E07000147,North Norfolk District,1424,4402,4454
+E06000024,North Somerset,1748,48591,50556
+E08000022,North Tyneside District (B),192,423,462
+E07000218,North Warwickshire District (B),1354,1700,1700
+E07000134,North West Leicestershire District,2140,2244,2244
+E07000154,Northampton District (B),796,3105,4892
+E06000057,Northumberland,3552,6773,8096
+E07000148,Norwich District (B),95,390,2784
+E07000219,Nuneaton and Bedworth District (B),1742,2468,2468
+E07000135,Oadby and Wigston District (B),283,283,283
+E08000004,Oldham District (B),1265,1819,1845
+E07000178,Oxford District (B),3521,4992,4996
+E07000122,Pendle District (B),1258,2542,2552
+E07000123,Preston District (B),1645,4052,4091
+E06000038,Reading (B),3763,5829,5983
+E09000026,Redbridge London Boro,2098,4229,4531
+E06000003,Redcar and Cleveland (B),504,908,908
+E07000236,Redditch District (B),628,1225,1225
+E07000211,Reigate and Banstead District (B),1467,3167,3167
+E07000124,Ribble Valley District (B),1734,2225,2233
+E09000027,Richmond upon Thames London Boro,2050,5191,19776
+E07000166,Richmondshire District,2548,3022,3056
+E08000005,Rochdale District (B),1466,2123,2244
+E07000075,Rochford District,556,2262,2498
+E07000125,Rossendale District (B),1840,2842,2852
+E07000064,Rother District,1251,2589,6020
+E08000018,Rotherham District (B),1411,2616,2617
+E07000220,Rugby District (B),867,1545,1545
+E07000212,Runnymede District (B),10096,13711,13820
+E07000176,Rushcliffe District (B),1474,12538,12911
+E07000092,Rushmoor District (B),536,2578,2578
+E06000017,Rutland,156,172,172
+E07000167,Ryedale District,3344,4102,4305
+E08000006,Salford District (B),1853,19210,19364
+E08000028,Sandwell District (B),1811,2694,2694
+E07000168,Scarborough District (B),1382,2120,2120
+E07000188,Sedgemoor District,3360,37646,38847
+E08000014,Sefton District (B),325,3820,7641
+E07000169,Selby District,3072,13080,17630
+E07000111,Sevenoaks District,1474,2354,2421
+E08000019,Sheffield District (B),7677,12388,12388
+E07000112,Folkestone and Hythe District,4069,5333,13662
+E06000051,Shropshire,6152,7095,7209
+E06000039,Slough (B),3474,5045,6790
+E08000029,Solihull District (B),863,942,942
+E07000246,Somerset West and Taunton District,6463,8889,10181
+E07000006,South Bucks District,714,1506,1690
+E07000012,South Cambridgeshire District,3530,4283,4736
+E07000039,South Derbyshire District,2043,5654,5951
+E06000025,South Gloucestershire,1296,4711,6313
+E07000044,South Hams District,3652,4935,4940
+E07000140,South Holland District,19982,41609,48191
+E07000141,South Kesteven District,1644,3592,3801
+E07000031,South Lakeland District,7473,10901,11319
+E07000149,South Norfolk District,1458,2468,2487
+E07000155,South Northamptonshire District,595,850,990
+E07000179,South Oxfordshire District,3756,4507,4507
+E07000126,South Ribble District (B),2182,3711,3890
+E07000189,South Somerset District,2601,3609,3712
+E07000196,South Staffordshire District,1164,1537,1542
+E08000023,South Tyneside District (B),82,192,192
+E06000033,Southend-on-Sea (B),858,4142,4142
+E09000028,Southwark London Boro,23,23,94949
+E07000213,Spelthorne District (B),6257,13404,13856
+E07000240,St. Albans District (B),680,884,941
+E08000013,St. Helens District (B),503,808,832
+E07000197,Stafford District (B),2203,2683,2683
+E07000198,Staffordshire Moorlands District,1110,1229,1229
+E07000243,Stevenage District (B),225,458,597
+E08000007,Stockport District (B),1711,2946,3098
+E06000004,Stockton-on-Tees (B),1539,2668,2777
+E07000221,Stratford-on-Avon District,4294,5672,5741
+E07000082,Stroud District,2207,3465,4426
+E08000024,Sunderland District (B),474,843,843
+E07000214,Surrey Heath District (B),1203,1874,1874
+E09000029,Sutton London Boro,1869,3092,3092
+E07000113,Swale District (B),2109,14474,17141
+E06000030,Swindon (B),1676,2526,2589
+E08000008,Tameside District (B),1223,1629,1629
+E07000199,Tamworth District (B),512,3482,3807
+E07000215,Tandridge District,1366,2090,2090
+E07000045,Teignbridge District,6921,9576,9984
+E06000020,Telford and Wrekin (B),1086,1170,1170
+E07000076,Tendring District,1021,9036,9503
+E07000093,Test Valley District,2291,2878,2889
+E07000083,Tewkesbury District (B),3104,5542,5563
+E07000114,Thanet District,186,547,547
+E06000043,The City of Brighton and Hove (B),1332,1443,1443
+E07000102,Three Rivers District,506,1054,1140
+E06000034,Thurrock (B),382,8020,18342
+E07000115,Tonbridge and Malling District (B),4567,7710,7767
+E06000027,Torbay (B),2812,3320,3672
+E07000046,Torridge District,1242,1825,2025
+E09000030,Tower Hamlets London Boro,454,7776,41096
+E08000009,Trafford District (B),738,3842,4162
+E07000116,Tunbridge Wells District (B),1761,2082,2082
+E07000077,Uttlesford District,1064,1182,1186
+E07000180,Vale of White Horse District,2435,3534,3534
+E08000036,Wakefield District (B),3459,7316,7885
+E08000030,Walsall District (B),1843,2605,2605
+E09000031,Waltham Forest London Boro,3445,5571,5582
+E09000032,Wandsworth London Boro,1758,6621,40317
+E06000007,Warrington (B),6066,17489,17561
+E07000222,Warwick District,2446,4191,4191
+E07000103,Watford District (B),248,272,272
+E07000216,Waverley District (B),2175,3087,3087
+E07000065,Wealden District,1248,3453,3453
+E07000156,Wellingborough District (B),364,620,620
+E07000241,Welwyn Hatfield District (B),401,463,478
+E06000037,West Berkshire,2151,5487,5691
+E07000047,West Devon District (B),3019,3205,3231
+E07000127,West Lancashire District (B),593,1988,4406
+E07000142,West Lindsey District,3653,9100,10781
+E07000181,West Oxfordshire District,2041,3363,3385
+E07000245,West Suffolk District,2136,3041,3071
+E08000010,Wigan District (B),3251,6956,7549
+E06000054,Wiltshire,7243,11187,11254
+E07000094,Winchester District (B),1521,1538,1538
+E06000040,Windsor and Maidenhead (B),9066,19672,21404
+E08000015,Wirral District (B),571,1534,6731
+E07000217,Woking District (B),1234,3713,3829
+E06000041,Wokingham (B),1869,3648,3648
+E07000237,Worcester District (B),1333,1551,1567
+E07000229,Worthing District (B),550,3121,3121
+E07000238,Wychavon District,2851,3573,3645
+E07000007,Wycombe District,2244,3520,3615
+E07000128,Wyre District (B),1961,17178,33425
+E07000239,Wyre Forest District,1476,2273,2281
+E06000014,York (B),3334,7671,7678

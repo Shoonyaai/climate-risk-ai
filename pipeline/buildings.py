@@ -7,6 +7,8 @@ Run: .venv/bin/python pipeline/buildings.py   (a few minutes a city)
 import sys, duckdb
 from fetch import RAW, CITIES as INDIA
 from fetch_uk import CITIES as UK
+from fetch_us import CITIES as US
+from fetch_ca import CITIES as CA
 from s2 import bounds, lonlat
 
 RELEASE = "2026-12-16.0"
@@ -41,5 +43,5 @@ def heights(name, lon, lat):                 # DLR World Settlement Footprint 3D
 
 if __name__ == "__main__":
     pick = set(sys.argv[1:])
-    for nm, (lon, lat, *_) in {**INDIA, **UK}.items():
+    for nm, (lon, lat, *_) in {**INDIA, **UK, **US, **CA}.items():
         if not pick or nm in pick: fetch(nm, lon, lat); heights(nm, lon, lat)

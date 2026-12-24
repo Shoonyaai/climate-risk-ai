@@ -1,0 +1,38 @@
+// The validation layer on the method page: each country's model against government figures (scripts/validate.mjs).
+import { esc } from './format.js'
+
+const LEVEL = { national: 'Country', state: 'States and provinces', province: 'States and provinces', county: 'Counties and districts', district: 'Counties and districts', city: 'Cities: flood maps', asset: 'Asset values', event: 'Past floods, replayed on today\'s buildings' }
+const ORDER = Object.keys(LEVEL)
+const MARK = { agrees: '✓ agrees', good: '✓ good', fair: '~ fair', rough: '~ rough', 'too low': '↓ too low', 'too high': '↑ too high', 'no data': '–' }
+const num = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString('en') : Math.abs(x) >= 10 ? x.toFixed(0) : x.toPrecision(2)
+
+export function validationShell(cc) {
+  return `<section id="validation" data-cc="${cc}"><h3>Checked against government figures</h3><p class="note">Loading the validation results…</p></section>`
+}
+
+export async function fillValidation(el) {
+  if (!el) return
+  const cc = el.dataset.cc
+  let v
+  try { v = await (await fetch('data/validation.json')).json() } catch { el.querySelector('.note').textContent = 'The validation results could not be loaded.'; return }
+  const C = v.checks.filter(c => c.country === cc), ind = C.filter(c => !c.calibrated)
+  const ok = ind.filter(c => ['agrees', 'good'].includes(c.verdict)).length, near = ind.filter(c => ['rough', 'fair'].includes(c.verdict)).length
+  const groups = ORDER.map(l => [LEVEL[l], C.filter(c => c.level === l)]).filter(([, a]) => a.length)
+  const seen = new Set(), rows = []
+  for (const [title, a] of groups) {
+    if (seen.has(title)) { rows.push(...a.map(row)); continue }
+    seen.add(title); rows.push(`<tr><th colspan="4" class="grp">${esc(title)}</th></tr>`, ...a.map(row))
+  }
+  el.innerHTML = `<h3>Checked against government figures</h3>
+<p>The model is run as it stands and set against published government figures: national and regional loss estimates, counts of properties in official flood zones, the official 1-in-100 floodplain where a city publishes one, the cost of power plants, and the recorded cost of past floods. Of ${ind.length} independent checks, <b>${ok}</b> agree (within a factor of 2, or rank regions alike with a correlation of 0.6 or more) and another <b>${near}</b> ${near === 1 ? 'is' : 'are'} within a factor of 3. Checks marked <i>calibrated</i> used the same source to set the model, so they are shown but not counted.</p>
+<table class="val"><tr><th>Check</th><th class="n">Model</th><th class="n">Government figure</th><th>Result</th></tr>${rows.join('')}</table>
+<p class="note">Money is at 2024 prices. Ranges show a low and a high official figure where the source gives one, or where one record is a floor (insured damage) and another a ceiling (all costs, wind included). Run on ${esc(v.generated)} with ${v.years.toLocaleString('en')} simulated years; the tables and the script are in data/validation and scripts/validate.mjs.</p>`
+}
+
+function row(c) {
+  const off = c.kind === 'rank' ? 'same regions' : c.kind === 'range' ? `${num(c.low)} to ${num(c.high)}` : num(c.official)
+  const mod = c.kind === 'rank' ? `rank correlation ${c.rho.toFixed(2)}, ${c.n} regions` : `${num(c.model)}${c.ratio && c.kind !== 'range' ? ` <span class="dim">(×${c.ratio.toFixed(2)})</span>` : ''}`
+  const unit = c.kind === 'rank' ? '' : ` <span class="dim">${esc(c.unit)}</span>`
+  const tip = [c.source, c.note].filter(Boolean).join('. ')
+  return `<tr title="${esc(tip)}"><td>${esc(c.metric)}<div class="dim small">${esc(c.source)}${c.note ? ` · ${esc(c.note)}` : ''}</div></td><td class="n">${mod}</td><td class="n">${off}${unit}</td><td class="v ${c.calibrated ? 'cal' : c.verdict.replace(' ', '-')}">${c.calibrated ? 'calibrated' : MARK[c.verdict] || c.verdict}</td></tr>`
+}
