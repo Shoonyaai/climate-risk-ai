@@ -50,3 +50,16 @@ Each model is checked against government figures at every level the sources allo
 The `data/raw/real` downloads are large (ONS Postcode Directory about 250 MB, VOA tables, EA postcode files). Fetch them as listed in `pipeline/uk_real.py` before running `build_uk.py`.
 
 A copy of all of `data/raw` (about 3 GB with the US) is kept in the private bucket `gs://lift-ai-platform-climatewiz-data/raw`. Run `npm run data:pull` to restore it before rebuilding, and `npm run data:push` after a pipeline run adds to it.
+
+## Internal raw-data page
+
+`/internal` (internal.html, src/internal) browses, previews and queries the raw files in
+`gs://lift-ai-platform-climatewiz-data/raw` for people signed in with a verified @shoonyaai.com Google account.
+Queries are read-only DuckDB SQL; `raw('us/file.parquet')` names a file in the bucket.
+
+- The API is internal/server (FastAPI + DuckDB) on Cloud Run as `climatewiz-internal`, reached through the Firebase
+  Hosting rewrite `/api/internal/**`. It checks the Firebase ID token on every request, runs as the
+  `climatewiz-internal` service account (object viewer on the one bucket only), locks DuckDB to `raw/` (no local files,
+  URLs or other buckets), stops queries after 50 s, returns at most 2,000 rows and logs each query with the user's email.
+- Local: `npm run internal` (no sign-in, your gcloud credentials) and `npm run dev`, then open /internal.html.
+- Deploy the API: `npm run internal:deploy`.

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>climatewiz raw data</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect width=%2716%27 height=%2716%27 rx=%273%27 fill=%27%230a2540%27/%3E%3Cpath d=%27M3 4h10M3 8h10M3 12h10%27 stroke=%27%238fd3ff%27 stroke-width=%272%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/internal/internal.css">
+</head>
+<body>
+<header>
+  <h1>Raw data</h1><a class="region" href="index.html">India</a><a class="region" href="uk.html">UK</a><a class="region" href="us.html">US</a><a class="region" href="ca.html">Canada</a>
+  <p id="who" class="disclaimer">Internal. Sign-in with a shoonyaai.com Google account.</p>
+</header>
+<main id="gate" class="gate"><div><h2>Internal data review</h2><p>Browse, preview and query the raw files behind the climatewiz models. For people with a shoonyaai.com Google account.</p><button id="signin" class="primary">Sign in with Google</button><p id="gatemsg" role="alert"></p></div></main>
+<main id="app" hidden>
+  <aside aria-label="Files">
+    <div id="crumbs" class="crumbs"></div>
+    <input id="filter" type="search" placeholder="Filter this folder" aria-label="Filter this folder">
+    <ul id="list" class="list"></ul>
+  </aside>
+  <section class="work">
+    <section id="preview" class="panel" aria-label="File preview"><p class="soft">Pick a file to preview it. Parquet, CSV and JSON lines files show their columns and first 200 rows; PDFs, images and text open here.</p></section>
+    <section class="panel query" aria-label="Query">
+      <div class="qhead"><h2>Query</h2><p class="soft">DuckDB SQL, read-only. <code>raw('us/file.parquet')</code> is a file in the bucket; globs work: <code>read_parquet(raw('bld/*.parquet'))</code>. Ctrl or ⌘ + Enter runs.</p></div>
+      <textarea id="sql" spellcheck="false" aria-label="SQL">SELECT cls, sub, count(*) AS n, round(sum(value)) AS value
+FROM read_parquet(raw('assets/register_CA.parquet'))
+GROUP BY ALL ORDER BY value DESC</textarea>
+      <div class="qbar"><button id="run" class="primary">Run</button><label>Rows <select id="limit"><option>100</option><option selected>500</option><option>2000</option></select></label><select id="history" aria-label="Recent queries"><option value="">Recent queries</option></select><span id="qmsg" class="soft" role="status"></span><button id="csv" hidden>Download CSV</button></div>
+      <div id="result" class="result"></div>
+    </section>
+  </section>
+</main>
+<script type="module" src="/src/internal/main.js"></script>
+</body>
+</html>

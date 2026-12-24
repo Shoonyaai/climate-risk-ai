@@ -17,10 +17,13 @@
     "data:validation": ".venv/bin/python pipeline/validate_fetch.py && .venv/bin/python pipeline/validate_build.py && node scripts/validate.mjs",
     "validate": "node scripts/validate.mjs",
     "data:pull": "gcloud storage rsync -r gs://lift-ai-platform-climatewiz-data/raw data/raw",
-    "data:push": "gcloud storage rsync -r data/raw gs://lift-ai-platform-climatewiz-data/raw"
+    "data:push": "gcloud storage rsync -r data/raw gs://lift-ai-platform-climatewiz-data/raw",
+    "internal": "cd internal/server && INTERNAL_DEV=1 ../../.venv/bin/uvicorn main:app --port 8787",
+    "internal:deploy": "gcloud run deploy climatewiz-internal --source internal/server --project lift-ai-platform --region us-central1 --service-account climatewiz-internal@lift-ai-platform.iam.gserviceaccount.com --allow-unauthenticated --memory 2Gi --cpu 2 --concurrency 4 --max-instances 3 --timeout 120 --set-env-vars BUCKET=lift-ai-platform-climatewiz-data,ROOT=raw/,FIREBASE_PROJECT=lift-ai-platform,ALLOWED_DOMAIN=shoonyaai.com"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "firebase": "^13.5.1",
     "three": "^0.184.0"
   },
   "devDependencies": {

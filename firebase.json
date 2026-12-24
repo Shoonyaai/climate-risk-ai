@@ -33,6 +33,28 @@
             "value": "no-cache"
           }
         ]
+      },
+      {
+        "source": "/internal",
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
+    "rewrites": [
+      {
+        "source": "/api/internal/**",
+        "run": {
+          "serviceId": "climatewiz-internal",
+          "region": "us-central1"
+        }
       }
     ]
   }
