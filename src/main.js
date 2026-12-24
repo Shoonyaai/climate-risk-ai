@@ -4,11 +4,13 @@ import { num, inr, short, pct, signed, esc, sum } from './format.js'
 import { PERIL, TODAY, SCEN, bars, pairs, line, legend, showTip, hideTip } from './charts.js'
 import { methodHtml } from './method.js'
 import * as K from './risk.js'
+import { assetView } from './assetview.js'
+import { DESIGN, DESIGN_NOTE } from './assets.js'
 
 const $ = id => document.getElementById(id), base = new URL('./', document.baseURI).href
 const RAMP = ['#4a4468', '#6b4c78', '#904f82', '#b65489', '#dc5f8d', '#f98fa8', '#ffd3da']
-const state = { p: { ...M.DEFAULTS }, metric: 'ratio', image: '', layers: { columns: true, rivers: true, storms: false, sensors: false }, sel: -1, city: 'Mumbai', rp: 100, source: 'both', record: false, event: 'fani', day: 99 }
-let data, d, o, cities, replays, stage, base0, sim, sim0, fin, fin0, view = 'india', busy = true, twin, grid = null
+const state = { p: { ...M.DEFAULTS }, metric: 'ratio', image: '', layers: { columns: true, rivers: true, storms: false, sensors: false }, sel: -1, city: 'Mumbai', rp: 100, source: 'both', record: false, event: 'fani', day: 99, acls: -1, adist: -1, aid: -1 }
+let data, d, o, cities, replays, AV, S, S0, stage, base0, sim, sim0, fin, fin0, view = 'india', busy = true, twin, grid = null
 
 // ---------- simulation worker: only the newest request matters ----------
 const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); worker.postMessage({ base })
@@ -20,9 +22,9 @@ async function simulate() {
   if (running) { queued = true; return }
   running = busy = true; $('right').classList.add('busy')
   try { do { queued = false; const p = { ...state.p }; sim = await run(p); sim0 = p.protection || p.building ? await run({ ...p, protection: 0, building: 0 }) : null } while (queued) } finally { running = busy = false; $('right').classList.remove('busy') }
-  fin = M.finance(sim, state.p, base0); render()
+  fin = M.finance(sim, state.p, base0); S = M.setup(data, state.p); render()
 }
-let timer; const change = () => { save(); grid = null; clearTimeout(timer); if (view === 'india') timer = setTimeout(simulate, 160); else { stale = true; render() } }
+let timer; const change = () => { save(); grid = null; clearTimeout(timer); if (view === 'india' || view === 'assets') timer = setTimeout(simulate, 160); else { stale = true; render() } }
 let stale = false
 const save = () => { try { localStorage.setItem('india-climate-risk', JSON.stringify(state)) } catch {} }
 
@@ -83,7 +85,7 @@ const terms = () => `<details ${view === 'india' ? 'open' : ''}><summary>Insuran
 <details><summary>Exposure and storms</summary>${range('growth', 'Real growth in asset value', 0, 7, .5, F.growth)}${range('cycloneFreq', 'Number of cyclones', -40, 60, 5, F.cycloneFreq)}</details>`
 function left() {
   const keep = $('left').scrollTop
-  if (view === 'india') $('left').innerHTML = scenario() + levers() + terms()
+  if (view === 'india' || view === 'assets') $('left').innerHTML = scenario() + levers() + (view === 'india' ? terms() : '')
   else if (view === 'cities') $('left').innerHTML = `<h2>City</h2><div class="seg two">${cities.map(c => `<button type="button" data-city="${c.n}" aria-pressed="${c.n === state.city}">${c.n}</button>`).join('')}</div>
 <h3>Flood size</h3><div class="seg many">${[2, 5, 10, 25, 50, 100, 200, 500].map(r => `<button type="button" data-rp="${r}" aria-pressed="${r === state.rp}" aria-label="1 in ${r} years">${r}</button>`).join('')}</div><p class="note">Return period in years. 100 means a 1% chance each year.</p>
 <h3>Water from</h3><div class="seg three">${[['rain', 'Rain, river'], ['sea', 'Sea'], ['both', 'Both']].map(([k, n]) => `<button type="button" data-src="${k}" aria-pressed="${k === state.source}" ${k !== 'rain' && city().kind === 'river' ? 'disabled' : ''}>${n}</button>`).join('')}</div><div style="height:26px"></div>` + scenario().replace(/<div class="seg two">.*?<\/div>/s, '') + levers()
@@ -97,7 +99,7 @@ document.addEventListener('click', e => {
   if (b.id === 'rungrid') return runGrid()
   if (t.set) { state.p[t.set] = +t.val; left(); change() } else if (t.pre) { Object.assign(state.p, t.pre === 'today' ? M.TODAY : { ...M.DEFAULTS, ...PRE[t.pre][1] }); left(); change() }
   else if (t.city) { state.city = t.city; if (city().kind === 'river' ) state.source = 'rain'; else if (state.source === 'rain') state.source = 'both'; openCity() } else if (t.rp) { state.rp = +t.rp; left(); render() } else if (t.src) { state.source = t.src; left(); render() }
-  else if (t.event) openEvent(t.event); else if (t.d) pickDistrict(+t.d, true); else if (t.cam) t.cam === 'home' ? stage.home() : stage.zoom(t.cam === 'in' ? .75 : 1.33) ; save()
+  else if (t.event) openEvent(t.event); else if (t.ac) { state.acls = +t.ac; state.aid = -1; render() } else if (t.x) pickReal(+t.x, true); else if (t.ad) { state.adist = +t.ad; stage.select(-1); render() } else if (t.d) pickDistrict(+t.d, true); else if (t.cam) t.cam === 'home' ? stage.home() : stage.zoom(t.cam === 'in' ? .75 : 1.33) ; save()
 })
 
 // ---------- India results ----------
@@ -195,15 +197,41 @@ ${rep ? `<h3>Against the record, ₹ crore</h3>${bars([['Model, today', end.econ
   const days = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 365], ct = k => days.map(t => [t, end.gross * M.claimsTiming(t)[k]]); line($('ct'), { height: 160, xt: [0, 90, 180, 270, 365], xf: (x, l) => l ? `Day ${x}` : x, yf: x => num(x), label: 'Claims reported and paid in the year after the event', series: [{ name: 'Reported', color: TODAY, pts: ct(0) }, { name: 'Paid', color: SCEN, pts: ct(1) }] })
 }
 
+
+// ---------- real assets ----------
+const ACUTS = [.01, .05, .2, .5], badge = g => `<b style="background:${GRADE_C[g]};color:${g > 2 ? '#06182b' : '#fff'}">${K.GRADES[g]}</b>`
+function makeAV(A) {
+  return assetView({
+    A, money: inr, num, pct, where, delta, badge, gradeC: GRADE_C, gradeNote: K.GRADE_NOTE, grade: x => K.grade(x, ACUTS), unit: '₹1 crore', per: x => `₹${num(x * 1e7)}`,
+    district: i => `${d.name[i]}, ${d.state[i]}`, srcName: (a, s) => ['River', 'Coast', 'Surface water'][s],
+    eaText: 'none: all depths from WRI Aqueduct at about 1 km',
+    optFor: (a, Sx) => { const i = a[5], rp = T => M.returnPeriod(Sx.g[i], M.level(S0.g[i], T)), prot = (2.5 + 2 * d.urban[i]) * (1 + state.p.protection / 100 * 4)
+      const std = DESIGN(a) || prot
+      return { rps: A.rps, kind: A.kind[a[1]], dmg: M.depthDamage, shift: [rp, T => T, rp], add: [0, Math.max(0, Sx.c.slr[i] - S0.c.slr[i]), 0], protect: [std, std, 0] } },
+    sizeText: a => a[1] === 8 ? `${num(a[7])} MW` : a[7] ? `${num(a[7])} m² footprint, ${a[8]} floor${a[8] > 1 ? 's' : ''}` : '',
+    valueNote: a => a[1] === 8 ? 'capacity × IEA cost per kW' : a[7] ? 'floor area × GEM cost per m²' : 'built volume on site × GEM cost per m²',
+    hazardNote: a => `Depths from WRI Aqueduct Floods at about 1 km: river (GLOFRIS) and coastal maps for today's climate. They leave out defences, so water below the district's protection standard (about 1 in ${num((2.5 + 2 * d.urban[a[5]]) * (1 + state.p.protection / 100 * 4), 1)} years, as in the district model) is assumed held back${DESIGN(a) ? `; ${DESIGN_NOTE(a)}` : ''}. Climate change moves river return periods with the district's projected 5-day rain and raises coastal water by projected sea level rise. A 1 km cell is coarse: an asset on higher ground in a flooded cell will show water it may not get.`,
+    registerNote: 'Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × GEM rebuild cost for the state and use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × IEA cost per kW. Buildings are a random sample, the others close to complete.',
+  })
+}
+function renderAssets() {
+  if (!AV) return
+  stage.paint(d.name.map(() => '#2d4a67')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.storms.visible = false; stage.select(state.adist)
+  const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#2d4a67'), 6)
+  if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
+  $('foot').innerHTML = `<div class="key"><b>Asset rating: expected yearly flood loss as a share of value</b><div>${GRADE_C.map(c => `<i style="background:${c}"></i>`).join('')}</div><div>${K.GRADES.map((g, k) => `<span>${g} ${k ? `≥${ACUTS[k - 1]}%` : `<${ACUTS[0]}%`}</span>`).join('')}</div><small>Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them</small></div>`
+}
+function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }
+
 // ---------- routing ----------
 function bar() {
   $('mapbar').innerHTML = view === 'india' ? `<select id="metric" aria-label="Map shows">${Object.entries(METRICS).map(([k, m]) => `<option value="${k}" ${!state.image && k === state.metric ? 'selected' : ''}>${esc(m[0])}</option>`).join('')}<optgroup label="Satellite">${[['bluemarble', 'True colour'], ['ndvi', 'Vegetation'], ['lst', 'Land surface temperature']].map(([k, n]) => `<option value="img:${k}" ${state.image === k ? 'selected' : ''}>${n}</option>`).join('')}</optgroup></select>${[['columns', 'Loss columns'], ['rivers', 'Rivers'], ['storms', 'Cyclone tracks'], ['sensors', 'Stations']].map(([k, n]) => `<label class="chip"><input type="checkbox" id="l-${k}" ${state.layers[k] ? 'checked' : ''}>${n}</label>`).join('')}`
     : view === 'cities' ? `<label class="chip"><input type="checkbox" id="l-record" ${state.record ? 'checked' : ''}>Past water</label>` : ''
 }
 $('mapbar').addEventListener('change', e => { const t = e.target; if (t.id === 'metric') { if (t.value.startsWith('img:')) state.image = t.value.slice(4); else { state.image = ''; state.metric = t.value } } else if (t.id === 'l-record') state.record = t.checked; else state.layers[t.id.slice(2)] = t.checked; save(); render() })
-function render() { if (!sim) return; if (view === 'india') { paintIndia(); rightIndia() } else if (view === 'cities') renderCity(); else if (view === 'events') tick() }
+function render() { if (!sim) return; if (view === 'india') { paintIndia(); rightIndia() } else if (view === 'assets') renderAssets(); else if (view === 'cities') renderCity(); else if (view === 'events') tick() }
 function route() {
-  const h = location.hash.slice(1) || 'india'; const next = ['india', 'cities', 'events', 'method'].includes(h) ? h : 'india'; stop(); hideTip(); view = next
+  const h = location.hash.slice(1) || 'india'; const next = ['india', 'assets', 'cities', 'events', 'method'].includes(h) ? h : 'india'; stop(); hideTip(); view = next
   document.querySelectorAll('nav a').forEach(a => a.getAttribute('href') === '#' + view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
   $('app').hidden = view === 'method'; $('doc').hidden = view !== 'method'; if (view === 'method') { $('doc').innerHTML = methodHtml({ base0, fin0, replays, REPORT, data, M, o }); return }
   stage.show(view === 'cities' ? 'city' : 'india'); bar(); left(); $('right').scrollTop = 0; $('foot').innerHTML = ''
@@ -213,14 +241,14 @@ function route() {
 async function start(saved) {
   if (saved?.p) { const { p, layers, ...rest } = saved; Object.assign(state, rest); Object.assign(state.p, p); Object.assign(state.layers, layers) }
   try {
-    const names = ['districts', 'ocean', 'cities', 'replays', 'rivers', 'cyclones']; let done = 0; const say = t => { $('load').textContent = t }
+    const names = ['districts', 'ocean', 'cities', 'replays', 'rivers', 'cyclones', 'assets']; let done = 0; const say = t => { $('load').textContent = t }
     const all = await Promise.all(names.map(n => fetch(new URL(`data/${n}.json${typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__}`, base)).then(r => { if (!r.ok) throw new Error(`${n}.json: ${r.status}`); return r.json() }).then(j => { say(`Loading data, ${++done} of ${names.length} files`); return j })))
-    let rivers, storms; [d, o, cities, replays, rivers, storms] = all; data = M.prepare(d, o, null); if (!METRICS[state.metric]) state.metric = 'ratio'
+    let rivers, storms, assets; [d, o, cities, replays, rivers, storms, assets] = all; data = M.prepare(d, o, null); if (!METRICS[state.metric]) state.metric = 'ratio'
     say('Building the terrain'); stage = new Stage($('gl'), $('labels'), base); await stage.loadIndia(d, rivers, storms)
     for (const c of cities) stage.cityLabel(c, () => { state.city = c.n; state.source = c.kind === 'river' ? 'rain' : 'both'; location.hash = 'cities' })
-    say('Simulating 4,000 years of weather'); base0 = await run(M.TODAY); sim = await run({ ...state.p }); fin0 = M.finance(base0, M.TODAY, base0); fin = M.finance(sim, state.p, base0); busy = false
-    stage.onpick = i => { if (view === 'india') pickDistrict(i === state.sel ? -1 : i) }
-    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}, ${esc(d.state[i])}</b><span>${view === 'india' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : `Modelled loss: ${inr(values[i])}`}</span>`, e.clientX, e.clientY) }
+    say('Simulating 4,000 years of weather'); base0 = await run(M.TODAY); sim = await run({ ...state.p }); fin0 = M.finance(base0, M.TODAY, base0); fin = M.finance(sim, state.p, base0); S0 = M.setup(data, M.TODAY); S = M.setup(data, state.p); AV = makeAV(assets); busy = false
+    stage.onpick = i => { if (view === 'assets') { state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0 } else if (view === 'india') pickDistrict(i === state.sel ? -1 : i) }
+    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}, ${esc(d.state[i])}</b><span>${view === 'assets' ? 'Click for the real assets here' : view === 'india' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : `Modelled loss: ${inr(values[i])}`}</span>`, e.clientX, e.clientY) }
     $('load').hidden = true; addEventListener('hashchange', route); route()
   } catch (e) { console.error(e); $('load').textContent = `The map could not start: ${e.message}. Reload to try again.` }
 }

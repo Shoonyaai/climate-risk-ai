@@ -25,6 +25,7 @@ The built data is in `public/data` and `public/data/uk`. To rebuild it from the 
 | `pipeline/uk_real.py` | Readers for the UK's real exposure and flood tables in `data/raw/real` (ONS postcodes, VOA, Environment Agency, GEM, COAST-RP) |
 | `pipeline/s2.py`, `pipeline/buildings.py`, `pipeline/city_bld.py` | City twins: Sentinel-2 images, Overture building footprints, WSF 3D heights |
 | `pipeline/stations.py` | India: NOAA GHCN-Daily weather stations |
+| `pipeline/assets_fetch.py`, `pipeline/aqueduct.py`, `pipeline/assets_build.py`, `pipeline/ea_query.py` | Real assets for both countries (`npm run data:assets`): Overture buildings and places, WRI power plants, OurAirports, Natural Earth ports, valued with GEM, IEA and WSF 3D; flood depths from WRI Aqueduct and, in England, the Environment Agency's maps read at each asset. The EA service is rate limited, so `ea_query.py` takes a few hours and resumes where it stopped |
 | `src/model.js`, `src/uk/model.js` | Loss and insurance models, no DOM |
 | `src/risk.js` | Shared metrics: AEP, OEP, TVaR, multi-year chance, ratings, adaptation value |
 | `src/stage.js` | 3D scenes for any region |
@@ -33,3 +34,5 @@ The built data is in `public/data` and `public/data/uk`. To rebuild it from the 
 No data is synthetic. Values come from GEM replacement costs shared out by census (India) and VOA stock (UK); UK flood exposure comes from the Environment Agency's postcode counts; city buildings are real Overture footprints; India's stations are real NOAA, GloFAS and PSMSL records. Where something is drawn at random (the UK portfolio's postcodes, a building's place within its flood band, resampled cyclone tracks), it is drawn from the distribution of real data. Each app lists every source, estimate and fitted constant under "Data and method". These are screening models, not pricing tools.
 
 The `data/raw/real` downloads are large (ONS Postcode Directory about 250 MB, VOA tables, EA postcode files). Fetch them as listed in `pipeline/uk_real.py` before running `build_uk.py`.
+
+A copy of all of `data/raw` (about 2 GB) is kept in the private bucket `gs://lift-ai-platform-climatewiz-data/raw`. Run `npm run data:pull` to restore it before rebuilding, and `npm run data:push` after a pipeline run adds to it.
