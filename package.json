@@ -10,6 +10,9 @@
     "test": "node --test tests/*.test.js",
     "data": ".venv/bin/python pipeline/fetch.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/buildings.py && .venv/bin/python pipeline/stations.py && .venv/bin/python pipeline/build.py",
     "data:uk": ".venv/bin/python pipeline/fetch_uk.py && .venv/bin/python pipeline/s2.py && .venv/bin/python pipeline/buildings.py && .venv/bin/python pipeline/build_uk.py",
+    "data:us": "cd pipeline && ../.venv/bin/python fetch_us.py && ../.venv/bin/python s2.py && ../.venv/bin/python buildings.py && ../.venv/bin/python build_us.py",
+    "data:ca": "cd pipeline && ../.venv/bin/python fetch_ca.py && ../.venv/bin/python aqueduct.py && ../.venv/bin/python s2.py && ../.venv/bin/python buildings.py && ../.venv/bin/python build_ca.py",
+    "data:assets:us": "cd pipeline && ../.venv/bin/python assets_fetch.py US && ../.venv/bin/python aqueduct.py && ../.venv/bin/python assets_build.py all US",
     "data:assets": "cd pipeline && ../.venv/bin/python assets_fetch.py && ../.venv/bin/python aqueduct.py && ../.venv/bin/python assets_build.py register && ../.venv/bin/python ea_query.py && ../.venv/bin/python assets_build.py hazard",
     "data:pull": "gcloud storage rsync -r gs://lift-ai-platform-climatewiz-data/raw data/raw",
     "data:push": "gcloud storage rsync -r data/raw gs://lift-ai-platform-climatewiz-data/raw"

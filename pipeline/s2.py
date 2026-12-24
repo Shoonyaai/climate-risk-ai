@@ -13,6 +13,8 @@ from rasterio.enums import Resampling
 from rasterio.transform import from_bounds
 from fetch import RAW, CITIES as INDIA, tile
 from fetch_uk import CITIES as UK
+from fetch_us import CITIES as US
+from fetch_ca import CITIES as CA
 
 OUT = RAW / "s2"; OUT.mkdir(exist_ok=True)
 R = 6378137.0
@@ -50,3 +52,5 @@ def image(name, lon, lat, months, n=1536):
 if __name__ == "__main__":
     for nm, (lon, lat, *_) in INDIA.items(): image(nm, lon, lat, {11, 12, 1, 2, 3})       # dry season, after the monsoon
     for nm, (lon, lat, *_) in UK.items(): image(nm, lon, lat, {4, 5, 6, 7, 8, 9})         # leaf-on, long days
+    for nm, (lon, lat, *_) in US.items(): image(nm, lon, lat, {3, 4, 5, 9, 10, 11})       # clear skies, away from summer storms
+    for nm, (lon, lat, *_) in CA.items(): image(nm, lon, lat, {6, 7, 8, 9})               # snow-free

@@ -48,15 +48,15 @@ export class Stage {
     const [ids, dem, shade, ...imgs] = await Promise.all(['ids.png', 'dem.png', 'shade.jpg', ...this.g.images.map(n => n + '.jpg')].map(n => image(this.url(P + n))))
     const ip = pixels(ids), ep = pixels(dem); this.iw = ids.width; this.ih = ids.height; this.ids = new Uint16Array(this.iw * this.ih); for (let i = 0; i < this.ids.length; i++) this.ids[i] = ip[i * 4] * 256 + ip[i * 4 + 1]
     const w = this.ew = dem.width, h = this.eh = dem.height; this.elev = new Float32Array(w * h); for (let i = 0; i < w * h; i++) this.elev[i] = ep[i * 4] * 256 + ep[i * 4 + 1]
-    this.lut = new THREE.DataTexture(new Uint8Array(1024 * 4), 1024, 1); this.lut.needsUpdate = true
+    const LN = Math.max(1024, 2 ** Math.ceil(Math.log2(d.name.length + 2))); this.lut = new THREE.DataTexture(new Uint8Array(LN * 4), LN, 1); this.lut.needsUpdate = true   // one colour per district
     this.images = Object.fromEntries(this.g.images.map((n, k) => [n, texture(imgs[k])]))
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ids: { value: texture(ids, true) }, lut: { value: this.lut }, shade: { value: texture(shade) }, img: { value: this.images[this.g.images[0]] }, mixImg: { value: 0 }, sel: { value: -1 }, px: { value: new THREE.Vector2(1 / this.iw, 1 / this.ih) }, sea: { value: SEA.clone().convertLinearToSRGB() } }, vertexShader: VERT,
-      fragmentShader: `uniform sampler2D ids,lut,shade,img; uniform float mixImg,sel; uniform vec2 px; uniform vec3 sea; varying vec2 vUv; varying float vY;
+      uniforms: { ids: { value: texture(ids, true) }, lut: { value: this.lut }, lutN: { value: LN }, shade: { value: texture(shade) }, img: { value: this.images[this.g.images[0]] }, mixImg: { value: 0 }, sel: { value: -1 }, px: { value: new THREE.Vector2(1 / this.iw, 1 / this.ih) }, sea: { value: SEA.clone().convertLinearToSRGB() } }, vertexShader: VERT,
+      fragmentShader: `uniform sampler2D ids,lut,shade,img; uniform float mixImg,sel,lutN; uniform vec2 px; uniform vec3 sea; varying vec2 vUv; varying float vY;
 float id(vec2 u){ vec4 t=texture2D(ids,u); return floor(t.r*255.+.5)*256.+floor(t.g*255.+.5); }
 void main(){ float i=id(vUv), s=texture2D(shade,vUv).r*1.35; vec3 c;
  if(i<.5){ c=vY>.0012? vec3(.16,.25,.34)*(.4+.75*s) : sea*1.12; }
- else { vec3 k=i>59999.?vec3(.27,.36,.45):texture2D(lut,vec2((i+.5)/1024.,.5)).rgb; c=k*(.42+.62*s); if(mixImg>.5) c=texture2D(img,vUv).rgb*1.15;
+ else { vec3 k=i>59999.?vec3(.27,.36,.45):texture2D(lut,vec2((i+.5)/lutN,.5)).rgb; c=k*(.42+.62*s); if(mixImg>.5) c=texture2D(img,vUv).rgb*1.15;
   vec2 w=max(px,fwidth(vUv)*.6); float a=id(vUv+vec2(w.x,0.)),b=id(vUv+vec2(0.,w.y)),e=id(vUv-vec2(w.x,0.)),f=id(vUv-vec2(0.,w.y)); bool edge=a!=i||b!=i||e!=i||f!=i;
   if(edge) c=mix(c,vec3(.04,.12,.22),.5); if(abs(i-sel)<.5) c=edge?vec3(1.):mix(c,vec3(1.),.22); }
  gl_FragColor=vec4(c,1.); }` })
@@ -105,7 +105,7 @@ void main(){ float i=id(vUv), s=texture2D(shade,vUv).r*1.35; vec3 c;
 
   // ---------- city twin ----------
   async loadCity(c) {
-    const token = this.token = {}, [dem, hyd, img] = await Promise.all([`dem_${c.n}.png`, `hyd_${c.n}.png`, `city_${c.n}.jpg`].map(n => image(this.url(this.g.prefix + n)))); if (token !== this.token) return null
+    const token = this.token = {}, [dem, hyd, img] = await Promise.all([`dem_${c.f ?? c.n}.png`, `hyd_${c.f ?? c.n}.png`, `city_${c.f ?? c.n}.jpg`].map(n => image(this.url(this.g.prefix + n)))); if (token !== this.token) return null
     const a = pixels(dem), b = pixels(hyd), n = 512, N = n * n, e = new Float32Array(N), hand = new Float32Array(N), dist = new Float32Array(N), occ = new Uint8Array(N)
     for (let i = 0; i < N; i++) { e[i] = (a[i * 4] * 256 + a[i * 4 + 1]) / 20 - (this.g.demOffset ?? 0); hand[i] = b[i * 4] / 10; dist[i] = b[i * 4 + 1]; occ[i] = b[i * 4 + 2] }
     if (this.cityGroup) { this.city.scene.remove(this.cityGroup); this.cityGroup.traverse(o => { o.geometry?.dispose(); o.material?.uniforms?.img?.value?.dispose(); o.material?.dispose() }) }

@@ -7,11 +7,11 @@ export const SUB = ['River', 'Surface water', 'Coastal']
 export const SSPS = [['SSP1-2.6', 'Low emissions'], ['SSP2-4.5', 'Middle of the road'], ['SSP3-7.0', 'High emissions'], ['SSP5-8.5', 'Very high emissions']]
 // Depth of water at a building, in metres, for each e-fold that an event's return period exceeds the building's flood onset.
 // Fitted once against insured flood losses, see the method page.
-export const CAL = { river: .04, surface: .015, coast: .04, shape: 2.5 }
+export const CAL = { river: .04, surface: .015, coast: .04, shape: 2.5, floor: .15 }    // floor: typical height of the ground floor above ground, m
 export const LAMBDA = [1, 1.5, 1]                               // flood-producing events a year across the UK, by source
 // Environment Agency likelihood bands, as return periods in years: High (more often than 1 in 30), Medium, Low, Very low (rarer than 1 in 1,000).
 export const BANDS = ['High', 'Medium', 'Low', 'Very low'], BAND_RP = [[3, 30], [30, 100], [100, 1000], [1000, 10000]]
-const DMAX = [3, 1.2, 3], FLOOR = .15, KEEP_OUT = .6
+const DMAX = [3, 1.2, 3], KEEP_OUT = .6
 export const CORR = [.85, .85, .95]                                          // shrinks the historical rain correlation: one storm floods a region, not the country
 
 export const DEFAULTS = {
@@ -32,16 +32,18 @@ export const TODAY = { ...DEFAULTS, year: 2025 }
 const DX = [0, .05, .3, .6, 1, 1.5, 2, 3, 4, 5, 6]
 const DD = [[0, .08, .18, .28, .40, .50, .60, .75, .85, .95, 1], [0, .06, .12, .2, .30, .45, .55, .75, .90, 1, 1], [0, .05, .1, .17, .27, .40, .52, .70, .85, 1, 1]]
 export function damage(kind, h) { if (h <= 0) return 0; for (let k = 1; k < DX.length; k++) if (h <= DX[k]) return DD[kind][k - 1] + (DD[kind][k] - DD[kind][k - 1]) * (h - DX[k - 1]) / (DX[k] - DX[k - 1]); return 1 }
-export const depthOf = (k, v) => v <= 0 ? 0 : Math.min(DMAX[k], [CAL.river, CAL.surface, CAL.coast][k] * v ** CAL.shape)   // v: ln(event RP / onset RP)
+// v: ln(event RP / onset RP). A country may set a shape per source (CAL.shapes) in place of the shared one.
+export const depthOf = (k, v) => v <= 0 ? 0 : Math.min(DMAX[k], [CAL.river, CAL.surface, CAL.coast][k] * v ** (CAL.shapes ? CAL.shapes[k] : CAL.shape))
 // Within a band, onsets are spread evenly in log return period. G(u) = integral over v from 0 to u of damage(depth(v) - floor):
 // the mean damage of a band is [G(L - ln a) - G(L - ln c)] / ln(c / a) for an event of return period e^L.
-const TABS = new Map(), UMAX = 12, NU = 600
+// Cached by a small number; prepare() clears the cache when a country's data file sets its own constants.
+let TABS = [], UMAX = 12, NU = 600
 function tab(src, kind, keep, what) {
-  const id = `${src}${kind}${keep}${what}${CAL.river}${CAL.surface}${CAL.coast}${CAL.shape}`; if (TABS.has(id)) return TABS.get(id)
+  const id = ((src * 3 + kind) * 2 + (keep ? 1 : 0)) * 2 + (what ? 1 : 0); if (TABS[id]) return TABS[id]
   const a = new Float64Array(NU + 1), du = UMAX / NU
-  for (let j = 1; j <= NU; j++) { const z = depthOf(src, (j - .5) * du) - FLOOR, ok = z > 0 && !(keep && z < KEEP_OUT); a[j] = a[j - 1] + (ok ? (what ? 1 : damage(kind, z)) : 0) * du }
+  for (let j = 1; j <= NU; j++) { const z = depthOf(src, (j - .5) * du) - CAL.floor, ok = z > 0 && !(keep && z < KEEP_OUT); a[j] = a[j - 1] + (ok ? (what ? 1 : damage(kind, z)) : 0) * du }
   const f = u => { if (u <= 0) return 0; const x = Math.min(NU, u / du), j = Math.floor(x); return j >= NU ? a[NU] + (u - UMAX) * (a[NU] - a[NU - 1]) / du : a[j] + (x - j) * (a[j + 1] - a[j]) }
-  TABS.set(id, f); return f
+  TABS[id] = f; return f
 }
 // Asset types: 0-4 homes, 5-7 commercial. A flat floods only if it is on the ground floor, about a third of flats.
 export const kindOf = t => t < 5 ? 0 : t === 7 ? 2 : 1
@@ -58,11 +60,13 @@ export function tideRP(c, h) {
   const t = (h - c[j - 1]) / Math.max(1e-6, c[j] - c[j - 1]); return Math.min(1e5, Math.max(1, Math.exp(TRP[j - 1] + t * (TRP[j] - TRP[j - 1]))))
 }
 const count = (d, k, i) => { let n = 0; for (let b = 0; b < 4; b++) n += d.bR[k][b][i] + d.bC[k][b][i]; return n }
+// A country's data file may set its own likelihood bands per source (d.bands), events a year (d.lambda) and depth constants (d.cal).
 export function prepare(d, port) {
-  const N = d.name.length, gauges = Object.values(d.sea), byLad = Array.from({ length: N }, () => [])
+  if (d.cal) { Object.assign(CAL, d.cal); TABS = [] }
+  const N = d.name.length, gauges = Object.values(d.sea), byLad = Array.from({ length: N }, () => []), bands = d.bands ?? [BAND_RP, BAND_RP, BAND_RP], lambda = d.lambda ?? LAMBDA
   port?.a.forEach((a, k) => byLad[a[0]].push(k))
   const coastal = d.name.map((_, i) => count(d, 2, i) > 0 ? i : -1).filter(i => i >= 0)
-  return { d, port, N, gauges, byLad, coastal }
+  return { d, port, N, gauges, byLad, coastal, bands, lambda }
 }
 // Change since today (2025), so the TODAY run has no climate shift.
 export function climate(data, p) {
@@ -86,10 +90,11 @@ export function setup(data, p) {
     const sc = [1 + c.rx5[i] / 100, 1 + c.rx1[i] / 100], base = [d.g5[i], d.g1[i]]
     for (let k = 0; k < 2; k++) {
       const g0 = base[k], g = [g0[0] * sc[k], g0[1] * sc[k], g0[2]]; S.g[k].push(g); S.g0[k].push(g0)
-      const tmin = BAND_RP[0][0] * up[k]; S.yT[k].push(count(d, k, i) > 0 ? eventCut(1 - 1 / returnPeriod(g, level(g0, tmin)), LAMBDA[k]) : Infinity)
+      const tmin = data.bands[k][0][0] * up[k]; S.yT[k].push(count(d, k, i) > 0 ? eventCut(1 - 1 / returnPeriod(g, level(g0, tmin)), data.lambda[k]) : Infinity)
     }
     const tc = gauges[d.gauge[i]].rpl; S.tide.push(tc)
-    S.yT[2].push(count(d, 2, i) > 0 ? eventCut(1 - 1 / tideRP(tc, tideAt(tc, BAND_RP[0][0] * up[2]) - c.slr[i]), LAMBDA[2]) : Infinity)
+    const t2 = data.bands[2][0][0] * up[2], e2 = CAL.slrDepth ? Math.max(1.0001, t2 / Math.exp(c.slr[i] / CAL.slrDepth)) : tideRP(tc, tideAt(tc, t2) - c.slr[i])
+    S.yT[2].push(count(d, 2, i) > 0 ? eventCut(1 - 1 / e2, data.lambda[2]) : Infinity)
   }
   return S
 }
@@ -101,17 +106,19 @@ const annualP = (u, lam) => Math.exp(-lam * (1 - u))
 // upgrades, given its annual-equivalent probability pa under the scenario. Buildings whose onset is below this flood.
 export function severity(S, i, k, pa) {
   let rp
-  if (k === 2) rp = tideRP(S.tide[i], tideAt(S.tide[i], 1 / (1 - pa)) + S.c.slr[i])
+  // Sea level rise: by default it raises the storm tide, read back as a rarer return period. A country can instead set CAL.slrDepth, the
+  // metres of water per e-fold of return period at a typical building, so rise adds about its own height to the water.
+  if (k === 2) rp = CAL.slrDepth ? Math.exp(S.c.slr[i] / CAL.slrDepth) / (1 - pa) : tideRP(S.tide[i], tideAt(S.tide[i], 1 / (1 - pa)) + S.c.slr[i])
   else rp = returnPeriod(S.g0[k][i], gevQ(S.g[k][i], pa))
   return Math.log(rp) - S.lnUp[k]
 }
 // Loss to one district's buildings from source k in an event of severity L.
 export function districtLoss(data, S, p, i, k, L) {
-  const { d } = data, r = p.resist / 100, rf = 1 - .4 * p.resil / 100
+  const { d } = data, r = p.resist / 100, rf = 1 - .4 * p.resil / 100, BR = data.bands[k]
   let res = 0, com = 0, wetR = 0, wetRk = 0, wetC = 0
   for (let b = 0; b < 4; b++) {
     const nR = d.bR[k][b][i], nC = d.bC[k][b][i]; if (!(nR + nC)) continue
-    const la = Math.log(BAND_RP[b][0]), lc = Math.log(BAND_RP[b][1]), w = lc - la; if (L <= la) break
+    const la = Math.log(BR[b][0]), lc = Math.log(BR[b][1]), w = lc - la; if (L <= la) break
     const u2 = L - la, u1 = Math.max(0, L - lc), D = f => (f(u2) - f(u1)) / w
     res += nR * ((1 - r) * D(tab(k, 0, false, 0)) + r * D(tab(k, 0, true, 0))) * rf; com += nC * D(tab(k, 1, false, 0))
     wetR += nR * D(tab(k, 0, false, 1)); wetRk += nR * D(tab(k, 0, true, 1)); wetC += nC * D(tab(k, 1, false, 1))
@@ -143,14 +150,14 @@ export function simulate(data, p, opt = {}) {
   const yA = new Float64Array(years), yAO = new Float64Array(years), z = new Float64Array(K)
   for (let Yr = 0; Yr < years; Yr++) {
     for (let k = 0; k < 3; k++) {
-      let n = 0; for (let t = Math.exp(-LAMBDA[k]), q = rand(); q > t; n++) q *= rand()
+      let n = 0; for (let t = Math.exp(-data.lambda[k]), q = rand(); q > t; n++) q *= rand()
       for (; n > 0; n--) {
         for (let j = 0; j < K; j++) z[j] = gauss()
         let evG = 0, evA = 0; const L = Ls[k], R = resid[k], yT = S.yT[k]
         for (const i of members[k]) {
           let y = 0; for (let j = 0, o = i * K; j < K; j++) y += L[o + j] * z[j]
           y += R[i] * gauss(); if (y <= yT[i]) continue
-          const pa = Math.min(.99999, annualP(cdf(y), LAMBDA[k])), sev = severity(S, i, k, pa), r = districtLoss(data, S, p, i, k, sev)
+          const pa = Math.min(.99999, annualP(cdf(y), data.lambda[k])), sev = severity(S, i, k, pa), r = districtLoss(data, S, p, i, k, sev)
           if (r) { econ[k][i] += r.loss; gross[k][i] += r.claims; homes[k][i] += r.homes; dist[i * years + Yr] += r.loss; yE[Yr] += r.loss; yG[Yr] += r.claims; ySub[k][Yr] += r.claims; evG += r.claims }
           for (const a of byLad[i]) { const x = assetLoss(port.a[a], k, sev, p, a); if (x > 0) { aal[a] += x; aSub[k][a] += x; evA += x; if (lastWet[a] !== Yr) { lastWet[a] = Yr; wetYears[a]++ } } }
         }
@@ -183,7 +190,7 @@ export function atRisk(data, S, rp) {
   const { d, N } = data, pa = 1 - 1 / rp, out = [0, 1, 2, 3].map(() => new Float64Array(N))
   for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) {
     const L = severity(S, i, k, pa); let n = 0
-    for (let b = 0; b < 4; b++) { const la = Math.log(BAND_RP[b][0]), lc = Math.log(BAND_RP[b][1]); n += (d.bR[k][b][i] + d.bC[k][b][i]) * Math.min(1, Math.max(0, (L - la) / (lc - la))) }
+    for (let b = 0; b < 4; b++) { const la = Math.log(data.bands[k][b][0]), lc = Math.log(data.bands[k][b][1]); n += (d.bR[k][b][i] + d.bC[k][b][i]) * Math.min(1, Math.max(0, (L - la) / (lc - la))) }
     out[k][i] = n; out[3][i] += n                       // the three sources count different buildings, so they add
   }
   return out
@@ -205,7 +212,7 @@ export function stress(data, p, ev, sev = 0, day = Infinity) {
   const out = { loss, claims, rp, homes: 0, firms: 0, bySub: [0, 0, 0], econ: 0, gross: 0, worst: 0 }
   const add = (i, k, pa) => { const r = districtLoss(data, S, p, i, k, severity(S, i, k, pa)); if (!r) return; loss[i] += r.loss; claims[i] += r.claims; out.homes += r.homes; out.firms += r.firms; out.bySub[k] += r.claims }
   const P = x => probit(Math.min(.9999, Math.max(1e-4, x)))
-  if (ev.id === 'surge') {
+  if (ev.box) {                                       // a surge test: the sea along a stretch of coast
     const [x0, y0, x1, y1] = ev.box, pa = 1 - 1 / Math.max(2, sev || 100)
     for (const i of data.coastal) if (d.lon[i] >= x0 && d.lon[i] <= x1 && d.lat[i] >= y0 && d.lat[i] <= y1) { rp[i] = sev || 100; add(i, 2, pa) }
   } else {
@@ -225,7 +232,7 @@ export function stress(data, p, ev, sev = 0, day = Infinity) {
 const STAGE100 = { London: .8, Hull: 1.1, York: 3.0, Carlisle: 2.8, Cardiff: 1.6 }, SOP = { London: [100, 1000], Hull: [75, 200], York: [100, 0], Carlisle: [200, 0], Cardiff: [100, 200] }
 export function cityHazard(data, c, p, rp, source, defended) {
   const { d } = data, i = c.d, cl = climate(data, p), g0 = d.g5[i], sc = 1 + cl.rx5[i] / 100, g = [g0[0] * sc, g0[1] * sc, g0[2]], up = 1 + 3 * p.defences / 100
-  const x = level(g, rp), x2 = level(g0, 2), x100 = level(g0, 100), stage = Math.max(0, STAGE100[c.n] * (x - x2) / (x100 - x2)), sop = SOP[c.n]
+  const x = level(g, rp), x2 = level(g0, 2), x100 = level(g0, 100), stage = Math.max(0, (c.stage100 ?? STAGE100[c.n]) * (x - x2) / (x100 - x2)), sop = c.sop ?? SOP[c.n]
   const riverOk = defended && x < level(g0, sop[0] * up), gi = c.gauge ? Object.keys(d.sea).indexOf(c.gauge) : -1
   const gauge = gi >= 0 ? Object.values(d.sea)[gi] : null, slr = gauge ? atYear(gauge.proj[p.ssp].map(a => a[p.spread]), p.year) - atYear(gauge.proj[p.ssp].map(a => a[p.spread]), 2025) : 0
   const sea = gauge ? tideAt(gauge.rpl, rp) + slr : 0, crest = gauge ? tideAt(gauge.rpl, sop[1] * up) + .3 : 0
