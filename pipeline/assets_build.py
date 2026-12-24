@@ -169,7 +169,7 @@ def hazard(reg):
     ea = {}
     if reg == "UK" and (A / "ea_UK.jsonl").exists():
         for l in open(A / "ea_UK.jsonl"): q = json.loads(l); ea[q["k"]] = q
-    out, n_ea = [], 0
+    out, n_ea, n_in = [], 0, 0
     # Overture places sometimes carry a far-away place's name at a local point, and two names can share one site: drop both.
     bad = R.name.str.contains(FOREIGN[reg], case=False, na=False) & R.cls.between(3, 5)
     dup = R.cls.between(3, 5) & R.volume.notna() & R.duplicated(["cls", "volume"])
@@ -180,14 +180,18 @@ def hazard(reg):
         rec = [r.name[:80], int(r.cls), r.sub, round(r.lon, 5), round(r.lat, 5), int(r.i), round(float(r.value), 4 if reg == "UK" else 3), (r.size if r.basis in ("footprint", "capacity") else 0) or 0, int(getattr(r, "floors", 0) or 0) if r.basis == "footprint" else 0]
         q = ea.get(k)
         if q and d["nation"][r.i] == "England":
-            n_ea += 1; rec += [1, cm(ea_curve(q["rs"])), None, cm(ea_curve(q["sw"]))]      # EA rivers and sea come as one map
+            # Water passing 1.2 m more often than 1 in 30 a year means the point fell in the modelled channel or flow path
+            # (a quay edge, a road), not on the asset: use Aqueduct for that map instead (ea = 2), or drop surface water.
+            rs_in, sw_in = (q[s] and q[s][-1] == "High" for s in ("rs", "sw")); n_ea += 1; n_in += bool(rs_in or sw_in)
+            sw = None if sw_in else cm(ea_curve(q["sw"]))
+            rec += [2, cm(riv[k]), cm(coa[k]), sw] if rs_in else [1, cm(ea_curve(q["rs"])), None, sw]      # EA rivers and sea come as one map
         else:
             rec += [0, cm(riv[k]), cm(coa[k]), None]
         out.append(rec)
     meta = dict(classes=CLASSES, kind=KIND, rps=RPS, cols=["name", "cls", "sub", "lon", "lat", "district", "value", "size", "floors", "ea", "river_cm", "coast_cm", "surface_cm"],
-                src=["WRI Aqueduct Floods, ~1 km", "Environment Agency flood risk maps at the point"], a=out)
+                src=["WRI Aqueduct Floods, ~1 km", "Environment Agency flood risk maps at the point", "Aqueduct for river and coast (EA point in the channel), EA for surface water"], a=out)
     p = PUB / ("uk/assets.json" if reg == "UK" else "assets.json"); s = json.dumps(meta, separators=(",", ":")); p.write_text(s)
-    print(reg, len(out), "assets;", n_ea, "with EA hazard;", f"{len(s) / 1e6:.1f} MB", flush=True)
+    print(reg, len(out), "assets;", n_ea, "with EA hazard,", n_in, "of them in a channel;", f"{len(s) / 1e6:.1f} MB", flush=True)
 
 if __name__ == "__main__":
     step = sys.argv[1] if len(sys.argv) > 1 else "all"; regs = sys.argv[2:] or ["UK", "IN"]

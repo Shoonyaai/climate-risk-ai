@@ -32,7 +32,7 @@ for (const [where, path] of [['UK', 'uk/assets'], ['India', 'assets']]) test(`${
 })
 test('UK register: total expected loss is plausible and rises with climate change', () => {
   const A = read('uk/assets'), d = read('uk/lads'), data = M.prepare(d, read('uk/portfolio'))
-  const opt = (a, S) => { const i = a[5], rp = (k, T) => M.returnPeriod(S.g[k][i], M.level(S.g0[k][i], T)); return { rps: A.rps, kind: A.kind[a[1]], dmg: M.damage, shift: [T => S.up[0] * rp(0, T), T => S.up[2] * T, T => S.up[1] * rp(1, T)], add: [0, S.c.slr[i], 0], protect: R.DESIGN(a) ? [R.DESIGN(a), R.DESIGN(a), 0] : a[9] ? [0, 0, 0] : [100, 100, 0] } }
+  const opt = (a, S) => { const i = a[5], rp = (k, T) => M.returnPeriod(S.g[k][i], M.level(S.g0[k][i], T)); return { rps: A.rps, kind: A.kind[a[1]], dmg: M.damage, shift: [T => S.up[0] * rp(0, T), T => S.up[2] * T, T => S.up[1] * rp(1, T)], add: [0, S.c.slr[i], 0], protect: R.DESIGN(a) ? [R.DESIGN(a), R.DESIGN(a), 0] : a[9] === 1 ? [0, 0, 0] : [100, 100, 0] } }
   const total = S => A.a.reduce((s, a) => s + R.risk(a, opt(a, S)).eal * a[6], 0)
   const S0 = M.setup(data, M.TODAY), S1 = M.setup(data, { ...M.TODAY, ssp: 3, year: 2080 }), t0 = total(S0), t1 = total(S1), v = A.a.reduce((s, a) => s + a[6], 0)
   console.log(`UK register: value £${(v / 1e3).toFixed(0)}bn, loss £${t0.toFixed(1)}m a year today, £${t1.toFixed(1)}m in 2080 SSP5-8.5`)
