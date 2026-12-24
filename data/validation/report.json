@@ -399,29 +399,29 @@
    "level": "asset",
    "id": "us_capex_coal",
    "metric": "Value of coal plants per kW of capacity",
-   "model": 2100,
+   "model": 4100,
    "official": 4103,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "ultra-supercritical coal without carbon capture",
-   "ratio": 0.5118206190592249,
-   "verdict": "rough"
+   "ratio": 0.9992688276870583,
+   "verdict": "agrees"
   },
   {
    "country": "us",
    "level": "asset",
    "id": "us_capex_gas",
    "metric": "Value of gas plants per kW of capacity",
-   "model": 1000,
+   "model": 900,
    "official": 895,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "combined cycle 2x2x1 and 1x1x1 (868, 921); simple-cycle turbine 836",
-   "ratio": 1.1173184357541899,
+   "ratio": 1.005586592178771,
    "verdict": "agrees"
   },
   {
@@ -429,44 +429,44 @@
    "level": "asset",
    "id": "us_capex_nuclear",
    "metric": "Value of nuclear plants per kW of capacity",
-   "model": 5000,
+   "model": 7900,
    "official": 7861,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "2 x AP1000 brownfield",
-   "ratio": 0.6360513929525505,
-   "verdict": "rough"
+   "ratio": 1.00496120086503,
+   "verdict": "agrees"
   },
   {
    "country": "us",
    "level": "asset",
    "id": "us_capex_hydro",
    "metric": "Value of hydro plants per kW of capacity",
-   "model": 3000,
+   "model": 5000,
    "official": 7073,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "100 MW new stream-reach development (small plants cost more per kW than large dams)",
-   "ratio": 0.42414816909373676,
-   "verdict": "rough"
+   "ratio": 0.7069136151562279,
+   "verdict": "agrees"
   },
   {
    "country": "us",
    "level": "asset",
    "id": "us_capex_wind",
    "metric": "Value of wind plants per kW of capacity",
-   "model": 1600,
+   "model": 1500,
    "official": 1489,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "onshore wind 200 MW",
-   "ratio": 1.0745466756212223,
+   "ratio": 1.007387508394896,
    "verdict": "agrees"
   },
   {
@@ -474,14 +474,14 @@
    "level": "asset",
    "id": "us_capex_solar",
    "metric": "Value of solar plants per kW of capacity",
-   "model": 1100,
+   "model": 1500,
    "official": 1502,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.25",
    "note": "solar PV single-axis tracking 150 MWac",
-   "ratio": 0.7323568575233023,
+   "ratio": 0.9986684420772304,
    "verdict": "agrees"
   },
   {
@@ -489,14 +489,14 @@
    "level": "asset",
    "id": "us_capex_geothermal",
    "metric": "Value of geothermal plants per kW of capacity",
-   "model": 3500,
+   "model": 4000,
    "official": 3963,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.24",
    "note": "geothermal binary cycle 50 MW",
-   "ratio": 0.8831693161746151,
+   "ratio": 1.0093363613424173,
    "verdict": "agrees"
   },
   {
@@ -504,14 +504,14 @@
    "level": "asset",
    "id": "us_capex_storage",
    "metric": "Value of storage plants per kW of capacity",
-   "model": 1300,
+   "model": 1750,
    "official": 1744,
    "unit": "USD per kW",
    "tight": 1.5,
    "loose": 2.5,
    "source": "EIA / Sargent & Lundy: Capital cost and performance characteristics (AEO2025), p.25",
    "note": "lithium-ion battery 150 MW / 600 MWh",
-   "ratio": 0.7454128440366973,
+   "ratio": 1.003440366972477,
    "verdict": "agrees"
   },
   {
@@ -787,13 +787,13 @@
    "level": "asset",
    "id": "ca_capex_hydro",
    "metric": "Value of hydro plants per kW of capacity",
-   "model": 4110,
+   "model": 8220,
    "official": 14545,
    "unit": "CAD per kW",
    "source": "Government of British Columbia: Site C to be completed, with revised cost (news release 2021PREM0014), and Site C factsheet",
    "note": "the register values plants at a global overnight cost; recent Canadian dams cost several times more per kW, but most of that is dam and civil works that floods rarely damage",
-   "ratio": 0.28257133035407356,
-   "verdict": "too low"
+   "ratio": 0.5651426607081471,
+   "verdict": "agrees"
   },
   {
    "country": "ca",
@@ -855,10 +855,10 @@
   }
  ],
  "tally": {
-  "agrees": 28,
+  "agrees": 32,
   "fair": 1,
-  "too low": 14,
-  "rough": 10,
+  "too low": 13,
+  "rough": 7,
   "good": 6
  }
 }
