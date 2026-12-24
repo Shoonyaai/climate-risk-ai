@@ -30,3 +30,10 @@ test('replayed storms hit where they happened', { skip: !has }, () => {
     assert.ok(r.gross > 0, `${id} loss`); assert.equal(d.state[top], st, `${id} worst division ${d.name[top]}`)
   }
 })
+test('asset register: Aqueduct curves that never fall as floods get rarer', { skip: !fs.existsSync(new URL('../public/data/ca/assets.json', import.meta.url)) }, () => {
+  const A = read('assets'); assert.ok(A.a.length > 3000, `${A.a.length} assets`)
+  for (const a of A.a) {
+    assert.ok(a[6] > 0 && a[5] >= 0 && a[5] < d.name.length && a[3] < -52 && a[4] > 41)
+    for (const c of a.slice(10, 13)) if (c) { assert.equal(c.length, A.rps.length); for (let k = 1; k < c.length; k++) assert.ok(c[k] >= c[k - 1], `${a[0]} curve falls`) }
+  }
+})

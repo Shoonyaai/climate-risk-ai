@@ -9,7 +9,7 @@ import { assetView } from '../assetview.js'
 import { DESIGN, DESIGN_NOTE } from '../assets.js'
 
 const SUB = ['River', 'Surface water and unmapped', 'Coastal']
-const HAS_ASSETS = false, AV_OK = () => HAS_ASSETS
+const HAS_ASSETS = true, AV_OK = () => HAS_ASSETS
 // Expected yearly loss to homes only, for comparison with the federal Task Force's figure for homes
 const resLoss = s => { let t = 0; for (let k = 0; k < 3; k++) for (let i = 0; i < s.econ[k].length; i++) t += s.econ[k][i] * d.vres[i] / Math.max(1e-9, d.vres[i] + d.vcom[i]); return t }
 const $ = id => document.getElementById(id), base = new URL('./', document.baseURI).href
@@ -100,6 +100,8 @@ function left() {
 }
 const city = () => cities.find(c => c.n === state.city) ?? cities[0], ev0 = () => events.find(e => e.id === state.event) ?? events[0]
 $('left').addEventListener('input', e => { const k = e.target.dataset.p; if (!k) return; state.p[k] = +e.target.value; $('left').querySelector(`[data-v="${k}"]`).textContent = F[k](state.p[k]); change() })
+// The lookalike estimate form in the Assets view
+document.addEventListener('submit', async e => { if (e.target.id !== 'estf') return; e.preventDefault(); if (AV && await AV.submitEstimate(e.target)) { state.aid = -2; renderAssets() ; $('right').scrollTop = 0 } })
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const t = b.dataset
   if (b.id === 'rungrid') return runGrid(); if (b.id === 'runmeasures') return runMeasures()
@@ -227,24 +229,25 @@ function makeAV(A) {
   if (!A) return null
   const SRC = ['River', 'Coast', 'Surface water']
   return assetView({
+    cc: 'ca', valueLabel: '$ million', example: '100 Queen St W, Toronto', fly: (lon, lat) => stage.fly(lon, lat, 3),
     A, money: gbp, num, pct, where, delta, badge, gradeC: GRADE_C, gradeNote: K.GRADE_NOTE, grade: x => K.grade(x, ASSET_CUTS), unit: '$1m', per: x => `$${num(x * 1e6)}`,
     district: i => `${d.name[i]}`, srcName: (a, s) => SRC[s],
-    eaText: "FEMA's flood zone and flood level at the asset; outside FEMA's zones, WRI Aqueduct beyond 1 in 500 years",
-    // FEMA's zones already allow for accredited levees, and minimal-risk curves start at 1 in 500, so nothing more is held back
+    eaText: "none: all depths from WRI Aqueduct's 1 km maps (Canada has no national flood map)",
+    // Aqueduct leaves out defences: water below the 1-in-100-year level is taken as held back, as for the UK outside England
     optFor: (a, Sx) => { const i = a[5], up = Sx.up, rp = (k, T) => M.returnPeriod(Sx.g[k][i], M.level(Sx.g0[k][i], T))
-      return { rps: A.rps, kind: A.kind[a[1]], dmg: M.damage, shift: [T => up[0] * rp(0, T), T => up[2] * T, T => up[1] * rp(1, T)], add: [0, Sx.c.slr[i], 0], protect: DESIGN(a) ? [DESIGN(a), DESIGN(a), 0] : [0, 0, 0] } },
+      return { rps: A.rps, kind: A.kind[a[1]], dmg: M.damage, shift: [T => up[0] * rp(0, T), T => up[2] * T, T => up[1] * rp(1, T)], add: [0, Sx.c.slr[i], 0], protect: DESIGN(a) ? [DESIGN(a), DESIGN(a), 0] : [100, 100, 0] } },
     sizeText: a => a[1] === 8 ? `${num(a[7])} MW` : a[7] ? `${num(a[7])} m² footprint, ${a[8]} floor${a[8] > 1 ? 's' : ''}` : '',
-    valueNote: a => a[1] === 8 ? 'capacity × IEA cost per kW' : a[7] ? 'floor area × the structure inventory\'s cost per m²' : 'built volume on site × the structure inventory\'s cost per m²',
-    hazardNote: a => (DESIGN(a) ? `${DESIGN_NOTE(a)[0].toUpperCase() + DESIGN_NOTE(a).slice(1)}, so only rarer water counts. ` : '') + (a[9] === 1 ? "FEMA's flood zone at this point sets the curve. In a 1% zone, the 1-in-100 depth is FEMA's base flood elevation less the ground height from USGS lidar where both exist, otherwise FEMA's AO depth, Aqueduct's depth or the national median; water first arrives at about 1 in 32 years. In the 0.2% zone or behind a levee it first arrives at about 1 in 224 years. FEMA's zones allow for accredited levees. Climate change moves the return periods with the division's projected rain, and sea level rise adds to coastal water. Surface water is not mapped at the asset."
-      : "FEMA puts this point outside its flood zones (or has no digital map here). Water can still come in floods rarer than 1 in 500 years, taken from WRI Aqueduct's 1 km river and coastal maps. Surface water is not mapped at the asset."),
-    registerNote: "Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × the National Structure Inventory's cost per m² for the use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × IEA cost per kW. Buildings are a random sample, the others close to complete.",
+    valueNote: a => a[1] === 8 ? 'capacity × IEA cost per kW' : a[7] ? 'floor area × NRCan\'s cost per m²' : 'built volume on site × NRCan\'s cost per m²',
+    hazardNote: a => (DESIGN(a) ? `${DESIGN_NOTE(a)[0].toUpperCase() + DESIGN_NOTE(a).slice(1)}, so only rarer water counts. ` : '') + "Depths from WRI Aqueduct Floods at about 1 km: river (GLOFRIS) and coastal maps, which leave out defences, so water below the 1-in-100-year level is taken as held back. Canada has no national flood map, and Aqueduct's coastal map floods little of Canada's coast. Surface water is not mapped at the asset. Climate change moves river return periods with the division's projected rain, and sea level rise adds to coastal water.",
+    registerNote: "Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × NRCan's replacement cost per m² for the use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × IEA cost per kW. Buildings are a random sample, the others close to complete.",
   })
 }
 function renderAssets() {
   if (!AV) return
   stage.paint(d.name.map(() => '#2d4a67')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.select(state.adist)
   const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#2d4a67'), 6)
-  if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
+  if (state.aid === -2 && AV.hasEstimate()) $('right').innerHTML = AV.estimateCard(S, S0)
+  else if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
   $('foot').innerHTML = gradeKey(ASSET_CUTS, 'Asset rating: expected yearly flood loss as a share of value', 'Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them')
 }
 function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }

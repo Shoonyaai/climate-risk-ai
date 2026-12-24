@@ -25,10 +25,12 @@ USE = {"residential": 0, "commercial": 1, "industrial": 2, "agricultural": 2, "m
 # Overnight capital cost, US$ per kW, rounded from IEA World Energy Outlook 2023 technology cost tables (EU for the UK, India for India).
 CAPEX = {"UK": dict(Coal=2000, Gas=1000, Oil=1000, Nuclear=6600, Hydro=2700, Wind=1700, Solar=800, Biomass=2500, Waste=4000, Storage=1200, Cogeneration=1200, **{"Wave and Tidal": 5000}),
          "IN": dict(Coal=1200, Gas=700, Oil=800, Nuclear=2800, Hydro=1900, Wind=1100, Solar=600, Biomass=1500, Waste=2000, Storage=900, Cogeneration=900),
-         "US": dict(Coal=2100, Gas=1000, Oil=1000, Nuclear=5000, Hydro=3000, Wind=1600, Solar=1100, Biomass=2500, Waste=4000, Storage=1300, Cogeneration=1200, Geothermal=3500, Petcoke=2100)}
-FX = {"UK": .79 / 1e6, "IN": 83 / 1e7, "US": 1 / 1e6}          # US$ -> GBP million, rupees crore or US$ million, 2025
-CC = {"UK": ("GB", "GBR"), "IN": ("IN", "IND"), "US": ("US", "USA")}       # ISO codes: places and airports, power plants
+         "US": dict(Coal=2100, Gas=1000, Oil=1000, Nuclear=5000, Hydro=3000, Wind=1600, Solar=1100, Biomass=2500, Waste=4000, Storage=1300, Cogeneration=1200, Geothermal=3500, Petcoke=2100),
+         "CA": dict(Coal=2100, Gas=1000, Oil=1000, Nuclear=6000, Hydro=3000, Wind=1600, Solar=1100, Biomass=2500, Waste=4000, Storage=1300, Cogeneration=1200)}
+FX = {"UK": .79 / 1e6, "IN": 83 / 1e7, "US": 1 / 1e6, "CA": 1.37 / 1e6}          # US$ -> GBP million, rupees crore, US$ or C$ million, 2025
+CC = {"UK": ("GB", "GBR"), "IN": ("IN", "IND"), "US": ("US", "USA"), "CA": ("CA", "CAN")}       # ISO codes: places and airports, power plants
 USBOX = (-125.2, 24.2, -66.6, 49.6)                                         # build_us.py BOX
+CABOX = (-139.1, 41.6, -52.5, 62.7)                                         # build_ca.py BOX
 WSF = "/vsicurl/https://download.geoservice.dlr.de/WSF3D/files/global/WSF3D_V02_{}.tif"
 
 def districts(reg):
@@ -36,6 +38,8 @@ def districts(reg):
         d = json.load(open(PUB / "uk/lads.json")); im = PUB / "uk/ids.png"; box = (-8.8, 49.8, 2, 61)
     elif reg == "US":
         d = json.load(open(PUB / "us/counties.json")); im = PUB / "us/ids.png"; box = USBOX
+    elif reg == "CA":
+        d = json.load(open(PUB / "ca/divisions.json")); im = PUB / "ca/ids.png"; box = CABOX
     else:
         d = json.load(open(PUB / "districts.json")); im = PUB / "ids.png"; box = None
     a = np.asarray(Image.open(im).convert("RGB")).astype(int); ids = a[..., 0] * 256 + a[..., 1]
@@ -70,6 +74,7 @@ def register(reg):
     rows = []
     # buildings
     b = pd.read_parquet(A / f"buildings_{reg}.parquet"); b = b[(b.area_m2 >= 30) & (b.subtype.fillna("") != "outbuilding")]
+    b = b[locate(reg, b.lon.values, b.lat.values) >= 0]          # inside the country first, so neighbours in the box do not use up the sample
     b["cls"] = [USE.get(s, 9) if isinstance(s, str) else 0 for s in b.subtype]          # untagged footprints are nearly all homes
     take = {0: 1500, 1: 1200, 2: 1000, 3: 300, 4: 300, 5: 100, 9: 600}
     b = pd.concat([g.sample(min(len(g), take.get(c, 300)), random_state=1) for c, g in b.groupby("cls")])
@@ -81,7 +86,7 @@ def register(reg):
         rows.append(dict(name=r.name if isinstance(r.name, str) else "", cls=int(r.cls), sub=r.subtype if isinstance(r.subtype, str) else "untagged", lon=r.lon, lat=r.lat,
                          size=round(r.area_m2), floors=int(f), basis="footprint", src="Overture"))
     # hospitals, schools, rail stations
-    p = pd.read_parquet(A / ("places_US.parquet" if reg == "US" else "places.parquet")); p = p[(p.country == CC[reg][0]) & (p.status.fillna("open") == "open")]
+    p = pd.read_parquet(A / (f"places_{reg}.parquet" if reg in ("US", "CA") else "places.parquet")); p = p[(p.country == CC[reg][0]) & (p.status.fillna("open") == "open")]
     hos = p[p.cat.isin(["hospital", "general_hospital", "specialty_hospital"]) & p.name.str.contains("hospital|infirmary|medical center", case=False, na=False) & (p.confidence >= .9)]
     sch = p[p.cat.isin(["elementary_school", "high_school", "middle_school"]) & (p.confidence >= .95)]
     stn = p[(p.cat == "train_station") & (p.confidence >= .9)]
@@ -106,7 +111,7 @@ def register(reg):
     for c, k in ((3, 1), (4, 0), (5, 0)):
         m = (R.cls == c).values
         if m.any(): R.loc[m, "volume"] = wsf_points("BuildingVolume", R.lon[m].values, R.lat[m].values, k); print(reg, CLASSES[c], int(m.sum()), "sites", flush=True)
-    st = pd.read_parquet(A / ("sites_US.parquet" if reg == "US" else "sites.parquet"))
+    st = pd.read_parquet(A / (f"sites_{reg}.parquet" if reg in ("US", "CA") else "sites.parquet"))
     snap(R, 6, st[st["class"].isin(["airport", "international_airport", "regional_airport"]) & (st.m2 > 2e5)], 4000, outline=True)
     snap(R, 7, st[st["class"].isin(["quay", "pier"])], 3000, outline=False)
     R["value"] = [value(reg, r, cost, d) for r in R.itertuples()]
@@ -132,7 +137,7 @@ def snap(R, c, poly, km, outline):
     print(CLASSES[c], len(m), "sites,", sum(out), "matched to an Overture outline" if outline else "snapped to a quay", flush=True)
 
 def cost_table(reg, d):
-    if reg == "US": return {"US": d["cost"]}       # US$ per m2 of floor, from the National Structure Inventory (build_us.py)
+    if reg in ("US", "CA"): return {reg: d["cost"]}       # $ per m2 of floor: the National Structure Inventory (build_us.py), NRCan's exposure model (build_ca.py)
     if reg == "UK":
         import uk_real as U
         G = U.gem()["United_Kingdom"].set_index(["NAME_1", "OCCUPANCY"]); per = lambda n, o: G.loc[(n, o), "BLDG_REPL_COST_USD"] / G.loc[(n, o), "TOTAL_AREA_SQM"] * .727 * 1.2
@@ -144,7 +149,7 @@ def cost_table(reg, d):
 SA = {"Andaman and Nicobar Island": "Andaman and Nicobar Islands", "Dadara and Nagar Havelli": "Dadra and Nagar Haveli and Daman and Diu", "Daman and Diu": "Dadra and Nagar Haveli and Daman and Diu"}
 def value(reg, r, cost, d):
     """GBP million (UK), US$ million (US) or rupees crore (India)."""
-    c = cost["US"] if reg == "US" else cost[d["nation"][r.i]] if reg == "UK" else cost[SA.get(d["state"][r.i], d["state"][r.i])]
+    c = cost[reg] if reg in ("US", "CA") else cost[d["nation"][r.i]] if reg == "UK" else cost[SA.get(d["state"][r.i], d["state"][r.i])]
     unit = 1e7 if reg == "IN" else 1e6
     if r.basis == "footprint": return r.size * r.floors * c[[0, 1, 2, 1, 1, 1, 1, 2, 2, 0 if r.sub == "untagged" else 1][r.cls]] / unit
     if r.basis == "capacity": return r.size * 1000 * CAPEX[reg].get(r.sub, 1500) * FX[reg]
@@ -154,7 +159,8 @@ def value(reg, r, cost, d):
 RPS = aqueduct.RPS
 FOREIGN = {"UK": r"india|delhi|mumbai|secunderabad|hyderabad|bangalore|bengaluru|chennai|kolkata|karachi|lahore|dhaka|lagos|nigeria|ghana|kenya|paris|dublin|cork",
            "IN": r"london|nhs|pakistan|karachi|lahore|dhaka|bangladesh|nepal|kathmandu|sri lanka|colombo",
-           "US": r"india|delhi|mumbai|london|nhs|karachi|lagos|manila|mexico city|toronto|ontario"}
+           "US": r"india|delhi|mumbai|london|nhs|karachi|lagos|manila|mexico city|toronto|ontario",
+           "CA": r"india|delhi|mumbai|london|nhs|karachi|lagos|manila|mexico city|new york|california|texas|florida"}
 BAND_RP = {"High": 12, "Medium": 55, "Low": 316, "Very low": 3000}       # geometric middle of each Environment Agency band, years
 DEPTHS = [.01, .2, .3, .6, .9, 1.2]
 def ea_curve(bands):
@@ -202,7 +208,7 @@ def hazard(reg):
     src = ["WRI Aqueduct Floods, ~1 km", "FEMA flood zone and base flood elevation at the point", "", "FEMA minimal risk; Aqueduct beyond 1 in 500"] if reg == "US" else \
           ["WRI Aqueduct Floods, ~1 km", "Environment Agency flood risk maps at the point", "Aqueduct for river and coast (EA point in the channel), EA for surface water"]
     meta = dict(classes=CLASSES, kind=KIND, rps=RPS, cols=["name", "cls", "sub", "lon", "lat", "district", "value", "size", "floors", "ea", "river_cm", "coast_cm", "surface_cm"], src=src, a=out)
-    p = PUB / {"UK": "uk/assets.json", "US": "us/assets.json", "IN": "assets.json"}[reg]; s = json.dumps(meta, separators=(",", ":")); p.write_text(s)
+    p = PUB / {"UK": "uk/assets.json", "US": "us/assets.json", "CA": "ca/assets.json", "IN": "assets.json"}[reg]; s = json.dumps(meta, separators=(",", ":")); p.write_text(s)
     print(reg, len(out), "assets;", n_ea, "with EA hazard,", n_in, "of them in a channel;", f"{len(s) / 1e6:.1f} MB", flush=True)
 
 def ground(points):
