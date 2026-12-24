@@ -94,6 +94,8 @@ function left() {
 }
 const city = () => cities.find(c => c.n === state.city) ?? cities[0]
 $('left').addEventListener('input', e => { const k = e.target.dataset.p; if (!k) return; state.p[k] = +e.target.value; $('left').querySelector(`[data-v="${k}"]`).textContent = F[k](state.p[k]); change() })
+// The lookalike estimate form in the Assets view
+document.addEventListener('submit', async e => { if (e.target.id !== 'estf') return; e.preventDefault(); if (AV && await AV.submitEstimate(e.target)) { state.aid = -2; renderAssets(); $('right').scrollTop = 0 } })
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-d]'); if (!b) return; const t = b.dataset
   if (b.id === 'rungrid') return runGrid()
@@ -202,6 +204,7 @@ ${rep ? `<h3>Against the record, ₹ crore</h3>${bars([['Model, today', end.econ
 const ACUTS = [.01, .05, .2, .5], badge = g => `<b style="background:${GRADE_C[g]};color:${g > 2 ? '#06182b' : '#fff'}">${K.GRADES[g]}</b>`
 function makeAV(A) {
   return assetView({
+    cc: 'in', valueLabel: '₹ crore', example: 'Marine Drive, Mumbai', fly: (lon, lat) => stage.fly(lon, lat, 3),
     A, money: inr, num, pct, where, delta, badge, gradeC: GRADE_C, gradeNote: K.GRADE_NOTE, grade: x => K.grade(x, ACUTS), unit: '₹1 crore', per: x => `₹${num(x * 1e7)}`,
     district: i => `${d.name[i]}, ${d.state[i]}`, srcName: (a, s) => ['River', 'Coast', 'Surface water'][s],
     eaText: 'none: all depths from WRI Aqueduct at about 1 km',
@@ -218,7 +221,8 @@ function renderAssets() {
   if (!AV) return
   stage.paint(d.name.map(() => '#2d4a67')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.storms.visible = false; stage.select(state.adist)
   const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#2d4a67'), 6)
-  if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
+  if (state.aid === -2 && AV.hasEstimate()) $('right').innerHTML = AV.estimateCard(S, S0)
+  else if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
   $('foot').innerHTML = `<div class="key"><b>Asset rating: expected yearly flood loss as a share of value</b><div>${GRADE_C.map(c => `<i style="background:${c}"></i>`).join('')}</div><div>${K.GRADES.map((g, k) => `<span>${g} ${k ? `≥${ACUTS[k - 1]}%` : `<${ACUTS[0]}%`}</span>`).join('')}</div><small>Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them</small></div>`
 }
 function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }
