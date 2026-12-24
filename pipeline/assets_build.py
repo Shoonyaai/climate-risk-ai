@@ -22,11 +22,21 @@ CLASSES = ["Home", "Shop or office", "Industrial", "Hospital", "School", "Rail s
 KIND = [0, 1, 2, 1, 1, 1, 1, 2, 2, 1]          # damage curve: 0 residential, 1 commercial, 2 industrial
 USE = {"residential": 0, "commercial": 1, "industrial": 2, "agricultural": 2, "medical": 3, "education": 4, "transportation": 5,
        "civic": 9, "religious": 9, "service": 9, "entertainment": 9, "military": 9}
-# Overnight capital cost, US$ per kW, rounded from IEA World Energy Outlook 2023 technology cost tables (EU for the UK, India for India).
-CAPEX = {"UK": dict(Coal=2000, Gas=1000, Oil=1000, Nuclear=6600, Hydro=2700, Wind=1700, Solar=800, Biomass=2500, Waste=4000, Storage=1200, Cogeneration=1200, **{"Wave and Tidal": 5000}),
-         "IN": dict(Coal=1200, Gas=700, Oil=800, Nuclear=2800, Hydro=1900, Wind=1100, Solar=600, Biomass=1500, Waste=2000, Storage=900, Cogeneration=900),
-         "US": dict(Coal=2100, Gas=1000, Oil=1000, Nuclear=5000, Hydro=3000, Wind=1600, Solar=1100, Biomass=2500, Waste=4000, Storage=1300, Cogeneration=1200, Geothermal=3500, Petcoke=2100),
-         "CA": dict(Coal=2100, Gas=1000, Oil=1000, Nuclear=6000, Hydro=3000, Wind=1600, Solar=1100, Biomass=2500, Waste=4000, Storage=1300, Cogeneration=1200)}
+# Replacement cost of a power plant, US$ per kW of capacity (2023-24), by country:
+#   US: EIA / Sargent & Lundy capital cost study for AEO2025 (Table 1-2): coal 4,103, combined cycle 868-921, AP1000 7,861,
+#       wind 1,489, solar 1,502, geothermal 3,963, batteries 1,744; hydro 5,000 sits between large-dam costs and EIA's 7,073
+#       for a new 100 MW reach; biomass and waste from EIA's earlier non-capture estimates.
+#   CA: as the US, with hydro and nuclear from recent Canadian builds: Site C C$16bn for 1,100 MW, Keeyask C$8.7bn for 695 MW,
+#       La Romaine about C$4,000 per kW; Darlington's refurbishment and SMR budgets bracket nuclear.
+#   UK: DESNZ Electricity Generation Costs 2023 (onshore ~1,700, offshore ~3,500, so 2,600 for the mix), CCGT ~1,000,
+#       solar ~900; nuclear from Hinkley Point C and Sizewell C budgets; energy from waste ~7,000.
+#   IN: CERC and CEA benchmarks and recent awards: supercritical coal about Rs 8.5-9 crore per MW, solar Rs 4, wind Rs 6.5,
+#       hydro Rs 13-15 (Subansiri Lower, Rs 26,000 crore for 2,000 MW), nuclear about Rs 20 (Kudankulam 3 and 4).
+# This is the cost of the whole plant; a flood reaches only part of it (src/assets.js EXPOSED: a dam's civil works pass floods).
+CAPEX = {"UK": dict(Coal=3500, Gas=1000, Oil=1300, Nuclear=10000, Hydro=4500, Wind=2600, Solar=900, Biomass=3500, Waste=7000, Storage=1100, Cogeneration=1500, **{"Wave and Tidal": 6000}),
+         "IN": dict(Coal=1100, Gas=600, Oil=700, Nuclear=2400, Hydro=1700, Wind=800, Solar=500, Biomass=1100, Waste=2500, Storage=900, Cogeneration=700),
+         "US": dict(Coal=4100, Gas=900, Oil=1600, Nuclear=7900, Hydro=5000, Wind=1500, Solar=1500, Biomass=4500, Waste=7500, Storage=1750, Cogeneration=1500, Geothermal=4000, Petcoke=4100),
+         "CA": dict(Coal=4100, Gas=1000, Oil=1600, Nuclear=9000, Hydro=6000, Wind=1600, Solar=1500, Biomass=4500, Waste=7500, Storage=1750, Cogeneration=1500)}
 FX = {"UK": .79 / 1e6, "IN": 83 / 1e7, "US": 1 / 1e6, "CA": 1.37 / 1e6}          # US$ -> GBP million, rupees crore, US$ or C$ million, 2025
 CC = {"UK": ("GB", "GBR"), "IN": ("IN", "IND"), "US": ("US", "USA"), "CA": ("CA", "CAN")}       # ISO codes: places and airports, power plants
 USBOX = (-125.2, 24.2, -66.6, 49.6)                                         # build_us.py BOX
@@ -211,6 +221,17 @@ def hazard(reg):
     p = PUB / {"UK": "uk/assets.json", "US": "us/assets.json", "CA": "ca/assets.json", "IN": "assets.json"}[reg]; s = json.dumps(meta, separators=(",", ":")); p.write_text(s)
     print(reg, len(out), "assets;", n_ea, "with EA hazard,", n_in, "of them in a channel;", f"{len(s) / 1e6:.1f} MB", flush=True)
 
+def revalue(reg):
+    """Re-price power plants (capacity basis) in the register and the published file after a CAPEX change, without re-reading hazards."""
+    rp = A / f"register_{reg}.parquet"
+    if rp.exists():
+        R = pd.read_parquet(rp); m = R.basis == "capacity"
+        R.loc[m, "value"] = [r.size * 1000 * CAPEX[reg].get(r.sub, 1500) * FX[reg] for r in R[m].itertuples()]; R.to_parquet(rp)
+    p = PUB / {"UK": "uk/assets.json", "US": "us/assets.json", "CA": "ca/assets.json", "IN": "assets.json"}[reg]; meta = json.loads(p.read_text()); tot = [0, 0]
+    for a in meta["a"]:
+        if a[1] == 8 and a[7]: tot[0] += a[6]; a[6] = round(a[7] * 1000 * CAPEX[reg].get(a[2], 1500) * FX[reg], 4 if reg == "UK" else 3); tot[1] += a[6]
+    p.write_text(json.dumps(meta, separators=(",", ":"))); print(reg, "power plants re-priced:", round(tot[0]), "->", round(tot[1]))
+
 def ground(points):
     """Ground height, m (NAVD88), from USGS 3DEP through the Elevation Point Query Service; cached in data/raw/us/epqs.jsonl."""
     import concurrent.futures as cf, threading, time
@@ -269,3 +290,4 @@ if __name__ == "__main__":
     for reg in regs:
         if step in ("register", "all"): register(reg)
         if step in ("hazard", "all"): hazard(reg)
+        if step == "revalue": revalue(reg)
