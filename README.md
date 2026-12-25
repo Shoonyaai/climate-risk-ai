@@ -51,6 +51,15 @@ The `data/raw/real` downloads are large (ONS Postcode Directory about 250 MB, VO
 
 A copy of all of `data/raw` (about 3 GB with the US) is kept in the private bucket `gs://lift-ai-platform-climatewiz-data/raw`. Run `npm run data:pull` to restore it before rebuilding, and `npm run data:push` after a pipeline run adds to it.
 
+### Satellite check: where past floods reached
+
+`pipeline/sat_floods.py` (`npm run data:sat`) maps the water Sentinel-1 radar saw during each replayed flood since 2015
+(Microsoft Planetary Computer, read without an account), against the same orbit in the dry weeks before, and asks how
+much of it the model's flood maps cover (Aqueduct everywhere, FEMA zones in the US) and how well they single it out
+(AUC). Results go to `data/validation/sat_extent.csv`, pictures to `data/validation/sat/`, and the checks to the method
+pages under "Past floods seen from space". Radar misses water in streets and under trees, and passes can come after the
+water has gone, so floods with too little open water seen are listed but not scored.
+
 ## Internal raw-data page
 
 `/internal` (internal.html, src/internal) browses, previews and queries the raw files in

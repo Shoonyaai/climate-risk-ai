@@ -176,17 +176,33 @@ function india() {
 
 const RUN = { uk, us, ca, in: india }
 // Run the checks for some countries; returns every check made. Used by the command line below and by tests/validation.test.js.
+// ---------- satellite: did past floods reach where the model's flood maps say? (pipeline/sat_floods.py) ----------
+export const verdictSkill = a => a >= .75 ? 'good' : a >= .65 ? 'fair' : 'poor'
+function satellite(cc) {
+  if (!fs.existsSync(new URL('sat_extent.csv', V))) return
+  const pc = x => `${Math.round(x * 100)}%`
+  const rs = csv('sat_extent.csv').filter(r => r.country === cc), done = new Set()
+  for (const r of [...rs.filter(r => r.status === 'scored'), ...rs.filter(r => r.status !== 'scored')]) {
+    if (r.status !== 'scored') { if (done.has(r.event)) continue; done.add(r.event) }
+    const base = { country: cc, level: 'satellite', id: `sat_${r.event}_${(r.map || 'none').toLowerCase()}`, metric: r.status === 'scored' ? `${r.place}, ${r.date}: ${r.map} flood zones against water seen by Sentinel-1` : `${r.place}${r.date ? `, ${r.date}` : ''}`, source: 'Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings', event: r.event }
+    if (r.status !== 'scored') { check({ ...base, kind: 'skill', unscored: true, verdict: 'no data', note: r.status === 'too little water seen' ? `not scored: too little open water seen (${(+r.water_share * 100).toFixed(2)}% of land), because it had drained or lay in streets or under trees, which radar misses` : `not scored: ${r.status}`, source: 'Sentinel-1' }); continue }
+    const c = { ...base, kind: 'skill', auc: +r.auc, hit100: +r.hit100, hit1000: +r.hit1000, zone100: +r.zone100, lift: +r.lift, water: +r.water_share, near: +r.near_water, bldHit: +r.bld_hit1000,
+      note: `${pc(+r.hit100)} of the water seen fell in the map's 1-in-100 zone, which covers ${pc(+r.zone100)} of the land; ${(+r.near_water).toLocaleString('en')} buildings within 160 m of the water, ${pc(+r.bld_hit1000)} of them inside the 1-in-1,000 zone` }
+    c.verdict = verdictSkill(c.auc); checks.push(c)
+  }
+}
+
 export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
   YEARS = years; checks.length = 0
-  for (const cc of countries) { const t = Date.now(); RUN[cc](); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
   return checks.slice()
 }
 
 if (CLI) {
   runChecks(ONLY.length ? ONLY : undefined, YEARS, console.error)
   const fmt = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 100 ? Math.round(x).toLocaleString('en') : (+x).toPrecision(3)
-  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
-  const tally = checks.filter(c => !c.calibrated).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
+  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
+  const tally = checks.filter(c => !c.calibrated && !c.unscored).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
   console.log(tally)
   const out = { generated: new Date().toISOString().slice(0, 10), years: YEARS, checks, tally }
   if (!ONLY.length) { fs.writeFileSync(new URL('report.json', V), JSON.stringify(out, null, 1)); fs.writeFileSync(new URL('public/data/validation.json', ROOT), JSON.stringify(out)) }

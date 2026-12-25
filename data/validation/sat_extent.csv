@@ -1,0 +1,14 @@
+event,country,replay,place,date,map,land_km2,water_share,buildings,near_water,bld_hit1000,status,hit100,hit1000,zone100,precision100,lift,auc
+desmond15,uk,desmond15,"Carlisle and the lower Eden, Cumbria",2015-12-08,Aqueduct,495.4,0.0011,29116,0,nan,too little water seen,,,,,,
+dennis20,uk,ciara20,Hereford and the lower Wye (Storm Dennis),2020-02-17,Aqueduct,454.0,0.006,37755,60,0.3333,scored,0.6652,0.6768,0.0611,0.0651,31.3283,0.8074
+chennai15,in,chennai15,Chennai and the Adyar basin,2015-12-06,Aqueduct,1014.1,0.0005,300000,91,1.0,too little water seen,,,,,,
+kerala18,in,kerala18,"Kuttanad, Alappuzha to Aluva",2018-08-21,Aqueduct,2868.8,0.0589,300000,5825,0.4556,scored,0.5692,0.6521,0.2893,0.1159,3.8373,0.6712
+louisiana16,us,louisiana16,Livingston Parish and the lower Amite,2016-08-19,Aqueduct,1261.8,0.0003,79032,24,1.0,too little water seen,,,,,,
+louisiana16,us,louisiana16,Livingston Parish and the lower Amite,2016-08-19,FEMA,1261.8,0.0003,79032,24,1.0,too little water seen,,,,,,
+harvey17,us,harvey17,West Houston reservoirs and the Brazos lowlands,2017-08-30,Aqueduct,2927.0,0.0004,300000,8,0.75,too little water seen,,,,,,
+harvey17,us,harvey17,West Houston reservoirs and the Brazos lowlands,2017-08-30,FEMA,2927.0,0.0004,300000,8,0.75,too little water seen,,,,,,
+florence18,us,florence18,Burgaw and the Northeast Cape Fear,2018-09-19,Aqueduct,2541.7,0.0023,41298,172,0.3372,too little water seen,,,,,,
+florence18,us,florence18,Burgaw and the Northeast Cape Fear,2018-09-19,FEMA,2541.7,0.0023,41298,172,0.8663,too little water seen,,,,,,
+midwest19,us,midwest19,"Missouri River at Hamburg, Iowa",2019-03-18,Aqueduct,1177.9,0.1625,20066,439,0.7426,scored,0.8812,0.9158,0.3547,0.4037,18.2542,0.8357
+midwest19,us,midwest19,"Missouri River at Hamburg, Iowa",2019-03-18,FEMA,1177.9,0.1625,20066,439,0.1595,scored,0.3121,0.3135,0.1561,0.325,2.4416,0.5919
+bc21,ca,bc21,"Sumas Prairie, Abbotsford",2021-11-16,Aqueduct,303.4,0.0378,27312,453,0.8985,scored,0.9523,0.9623,0.4322,0.0832,31.719,0.7823

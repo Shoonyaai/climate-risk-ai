@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-24",
+ "generated": "2026-12-25",
  "years": 3000,
  "checks": [
   {
@@ -152,6 +152,37 @@
    "note": "model: today's exposure, all lines; CWC is what the state reported",
    "ratio": 0.2578244324924587,
    "verdict": "rough"
+  },
+  {
+   "country": "in",
+   "level": "satellite",
+   "id": "sat_kerala18_aqueduct",
+   "metric": "Kuttanad, Alappuzha to Aluva, 2018-08-21: Aqueduct flood zones against water seen by Sentinel-1",
+   "source": "Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings",
+   "event": "kerala18",
+   "kind": "skill",
+   "auc": 0.6712,
+   "hit100": 0.5692,
+   "hit1000": 0.6521,
+   "zone100": 0.2893,
+   "lift": 3.8373,
+   "water": 0.0589,
+   "near": 5825,
+   "bldHit": 0.4556,
+   "note": "57% of the water seen fell in the map's 1-in-100 zone, which covers 29% of the land; 5,825 buildings within 160 m of the water, 46% of them inside the 1-in-1,000 zone",
+   "verdict": "fair"
+  },
+  {
+   "country": "in",
+   "level": "satellite",
+   "id": "sat_chennai15_aqueduct",
+   "metric": "Chennai and the Adyar basin, 2015-12-06",
+   "source": "Sentinel-1",
+   "event": "chennai15",
+   "kind": "skill",
+   "unscored": true,
+   "verdict": "no data",
+   "note": "not scored: too little open water seen (0.05% of land), because it had drained or lay in streets or under trees, which radar misses"
   },
   {
    "country": "uk",
@@ -330,6 +361,37 @@
    "note": "all economic costs of the winter 2019 to 2020 flooding",
    "ratio": 0.22903347672834493,
    "verdict": "too low"
+  },
+  {
+   "country": "uk",
+   "level": "satellite",
+   "id": "sat_dennis20_aqueduct",
+   "metric": "Hereford and the lower Wye (Storm Dennis), 2020-02-17: Aqueduct flood zones against water seen by Sentinel-1",
+   "source": "Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings",
+   "event": "dennis20",
+   "kind": "skill",
+   "auc": 0.8074,
+   "hit100": 0.6652,
+   "hit1000": 0.6768,
+   "zone100": 0.0611,
+   "lift": 31.3283,
+   "water": 0.006,
+   "near": 60,
+   "bldHit": 0.3333,
+   "note": "67% of the water seen fell in the map's 1-in-100 zone, which covers 6% of the land; 60 buildings within 160 m of the water, 33% of them inside the 1-in-1,000 zone",
+   "verdict": "good"
+  },
+  {
+   "country": "uk",
+   "level": "satellite",
+   "id": "sat_desmond15_aqueduct",
+   "metric": "Carlisle and the lower Eden, Cumbria, 2015-12-08",
+   "source": "Sentinel-1",
+   "event": "desmond15",
+   "kind": "skill",
+   "unscored": true,
+   "verdict": "no data",
+   "note": "not scored: too little open water seen (0.11% of land), because it had drained or lay in streets or under trees, which radar misses"
   },
   {
    "country": "us",
@@ -611,6 +673,80 @@
    "verdict": "rough"
   },
   {
+   "country": "us",
+   "level": "satellite",
+   "id": "sat_midwest19_aqueduct",
+   "metric": "Missouri River at Hamburg, Iowa, 2019-03-18: Aqueduct flood zones against water seen by Sentinel-1",
+   "source": "Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings",
+   "event": "midwest19",
+   "kind": "skill",
+   "auc": 0.8357,
+   "hit100": 0.8812,
+   "hit1000": 0.9158,
+   "zone100": 0.3547,
+   "lift": 18.2542,
+   "water": 0.1625,
+   "near": 439,
+   "bldHit": 0.7426,
+   "note": "88% of the water seen fell in the map's 1-in-100 zone, which covers 35% of the land; 439 buildings within 160 m of the water, 74% of them inside the 1-in-1,000 zone",
+   "verdict": "good"
+  },
+  {
+   "country": "us",
+   "level": "satellite",
+   "id": "sat_midwest19_fema",
+   "metric": "Missouri River at Hamburg, Iowa, 2019-03-18: FEMA flood zones against water seen by Sentinel-1",
+   "source": "Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings",
+   "event": "midwest19",
+   "kind": "skill",
+   "auc": 0.5919,
+   "hit100": 0.3121,
+   "hit1000": 0.3135,
+   "zone100": 0.1561,
+   "lift": 2.4416,
+   "water": 0.1625,
+   "near": 439,
+   "bldHit": 0.1595,
+   "note": "31% of the water seen fell in the map's 1-in-100 zone, which covers 16% of the land; 439 buildings within 160 m of the water, 16% of them inside the 1-in-1,000 zone",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
+   "level": "satellite",
+   "id": "sat_louisiana16_aqueduct",
+   "metric": "Livingston Parish and the lower Amite, 2016-08-19",
+   "source": "Sentinel-1",
+   "event": "louisiana16",
+   "kind": "skill",
+   "unscored": true,
+   "verdict": "no data",
+   "note": "not scored: too little open water seen (0.03% of land), because it had drained or lay in streets or under trees, which radar misses"
+  },
+  {
+   "country": "us",
+   "level": "satellite",
+   "id": "sat_harvey17_aqueduct",
+   "metric": "West Houston reservoirs and the Brazos lowlands, 2017-08-30",
+   "source": "Sentinel-1",
+   "event": "harvey17",
+   "kind": "skill",
+   "unscored": true,
+   "verdict": "no data",
+   "note": "not scored: too little open water seen (0.04% of land), because it had drained or lay in streets or under trees, which radar misses"
+  },
+  {
+   "country": "us",
+   "level": "satellite",
+   "id": "sat_florence18_aqueduct",
+   "metric": "Burgaw and the Northeast Cape Fear, 2018-09-19",
+   "source": "Sentinel-1",
+   "event": "florence18",
+   "kind": "skill",
+   "unscored": true,
+   "verdict": "no data",
+   "note": "not scored: too little open water seen (0.23% of land), because it had drained or lay in streets or under trees, which radar misses"
+  },
+  {
    "country": "ca",
    "level": "national",
    "id": "ca_res_aal",
@@ -852,13 +988,33 @@
    "note": "only the insured cost is recorded: total damage is a few times larger",
    "ratio": 0.01882048330400017,
    "verdict": "too low"
+  },
+  {
+   "country": "ca",
+   "level": "satellite",
+   "id": "sat_bc21_aqueduct",
+   "metric": "Sumas Prairie, Abbotsford, 2021-11-16: Aqueduct flood zones against water seen by Sentinel-1",
+   "source": "Copernicus Sentinel-1 radar (Microsoft Planetary Computer); Overture buildings",
+   "event": "bc21",
+   "kind": "skill",
+   "auc": 0.7823,
+   "hit100": 0.9523,
+   "hit1000": 0.9623,
+   "zone100": 0.4322,
+   "lift": 31.719,
+   "water": 0.0378,
+   "near": 453,
+   "bldHit": 0.8985,
+   "note": "95% of the water seen fell in the map's 1-in-100 zone, which covers 43% of the land; 453 buildings within 160 m of the water, 90% of them inside the 1-in-1,000 zone",
+   "verdict": "good"
   }
  ],
  "tally": {
   "agrees": 32,
-  "fair": 1,
+  "fair": 2,
   "too low": 13,
   "rough": 7,
-  "good": 6
+  "good": 9,
+  "poor": 1
  }
 }
