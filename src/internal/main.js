@@ -1,8 +1,9 @@
 // Internal raw-data review: browse the private bucket, preview files and run read-only DuckDB queries through
-// /api/internal (internal/server on Cloud Run). Sign-in is Google through Firebase Auth; the server accepts only
-// verified @shoonyaai.com accounts. In `npm run dev` the page skips sign-in and talks to a local INTERNAL_DEV server.
+// /api/internal (internal/server on Cloud Run). Sign-in is a Firebase email link sent to the work inbox (shoonyaai.com mail
+// is not Google Workspace), or Google for anyone whose work address is a Google account; the server accepts only
+// verified @shoonyaai.com addresses. In `npm run dev` the page skips sign-in and talks to a local INTERNAL_DEV server.
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, isSignInWithEmailLink, onAuthStateChanged, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signOut } from 'firebase/auth'
 
 const DEV = import.meta.env.DEV
 const API = 'api/internal'
@@ -24,21 +25,58 @@ async function api(path, opt = {}) {
 const json = async (p, o) => (await api(p, o)).json()
 
 // ---------- sign-in ----------
-function gate(msg = '') { $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg }
+function gate(msg, ok) { $('app').hidden = true; $('gate').hidden = false; if (msg !== undefined) say(msg, ok) }
 async function enter() {
+  say('Signed in. Opening the data…', true)
   try {
     const me = await json('/me')
     $('who').innerHTML = `${esc(me.email)} · <code>${esc(me.bucket)}</code>` + (DEV ? '' : ' <button id="out">Sign out</button>')
     $('out')?.addEventListener('click', () => signOut(auth))
     $('gate').hidden = true; $('app').hidden = false
     open(location.hash.startsWith('#') ? decodeURIComponent(location.hash.slice(1)) : '')
-  } catch (e) { gate(e.message); if (!DEV) signOut(auth) }
+  } catch (e) {
+    console.error('internal: /me failed', e)
+    gate(`Signed in as ${auth.currentUser?.email ?? 'unknown'}, but the data server said: ${e.message}`)
+    $('linkform').hidden = true; showSignOut()
+  }
+}
+function showSignOut() { if (!$('gateout')) $('gatemsg').insertAdjacentHTML('afterend', '<button id="gateout">Sign out and start again</button>'); $('gateout').onclick = async () => { await signOut(auth); location.replace(location.pathname) } }
+const DOMAIN = '@shoonyaai.com', EKEY = 'climatewiz-internal-email'
+const say = (m, ok) => { $('gatemsg').textContent = m; $('gatemsg').className = ok ? 'ok' : '' }
+const linked = () => !DEV && isSignInWithEmailLink(auth, location.href)
+$('linkform').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('email').value.trim().toLowerCase()
+  if (!email.endsWith(DOMAIN)) return say(`Use your ${DOMAIN} address.`)
+  if (linked()) return finishLink(email)               // came from the emailed link in a browser that did not send it
+  const b = e.submitter; b.disabled = true; say('Sending…', true)
+  try {
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true })
+    localStorage.setItem(EKEY, email); say(`Sign-in link sent to ${email}. Open it from your inbox; it may take a minute, and check spam. This tab signs in by itself once you do.`, true)
+  } catch (err) { console.error('internal: send link failed', err); say(err.code === 'auth/operation-not-allowed' ? 'Email-link sign-in is not turned on in Firebase Auth.' : err.message) }
+  b.disabled = false
+})
+// Back from the emailed link: finish signing in, then drop the one-time code from the address bar. If this browser did not
+// send the link (another browser or profile opened it), ask for the address and keep the code until it is given.
+async function finishLink(given) {
+  if (!linked()) return
+  const email = given || localStorage.getItem(EKEY)
+  if (!email) {
+    $('email').value = ''; $('linkform').querySelector('button').textContent = 'Finish signing in'
+    say('Confirm the address this link was sent to, to finish signing in.', true); $('email').focus(); return
+  }
+  say('Signing you in…', true)
+  try { await signInWithEmailLink(auth, email, location.href); localStorage.removeItem(EKEY); history.replaceState(null, '', location.pathname) }
+  catch (err) {
+    console.error('internal: email-link sign-in failed', err)
+    history.replaceState(null, '', location.pathname); $('linkform').querySelector('button').textContent = 'Email me a sign-in link'
+    say(err.code === 'auth/invalid-action-code' ? 'That link has expired or was already used: send a new one.' : err.code === 'auth/invalid-email' ? 'That is not the address the link was sent to: send a new link.' : `Could not sign in (${err.code || err.message}): send a new link.`)
+  }
 }
 $('signin').addEventListener('click', async () => {
-  const p = new GoogleAuthProvider(); p.setCustomParameters({ hd: 'shoonyaai.com', prompt: 'select_account' })
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' })
   try { await signInWithPopup(auth, p) } catch (e) { $('gatemsg').textContent = e.code === 'auth/unauthorized-domain' ? 'This site is not yet allowed to sign in with Google: add it to Firebase Auth\'s authorized domains.' : e.message }
 })
-if (DEV) enter(); else onAuthStateChanged(auth, u => u ? enter() : gate())
+if (DEV) enter(); else { finishLink(); onAuthStateChanged(auth, u => { if (u) enter(); else gate() }) }
 
 // ---------- browsing ----------
 let dir = '', entries = []
