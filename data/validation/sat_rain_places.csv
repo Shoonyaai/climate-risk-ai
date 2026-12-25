@@ -1,0 +1,138 @@
+country,event,place,model_peak5,sat_peak5
+uk,summer07,Doncaster,72.0,119.7
+uk,summer07,"Kingston upon Hull, City of",64.0,117.0
+uk,summer07,North Lincolnshire,65.0,116.2
+uk,summer07,Mansfield,62.0,112.6
+uk,summer07,East Riding of Yorkshire,64.0,111.2
+uk,cumbria09,Glasgow City,52.0,166.4
+uk,cumbria09,East Dunbartonshire,52.0,162.3
+uk,cumbria09,East Renfrewshire,78.0,161.5
+uk,cumbria09,Renfrewshire,78.0,156.2
+uk,cumbria09,Stirling,78.0,155.1
+uk,winter14,East Dunbartonshire,35.0,157.7
+uk,winter14,West Dunbartonshire,56.0,153.3
+uk,winter14,Renfrewshire,56.0,147.5
+uk,winter14,Inverclyde,58.0,143.3
+uk,winter14,Glasgow City,35.0,135.3
+uk,desmond15,East Dunbartonshire,53.0,189.4
+uk,desmond15,West Dunbartonshire,79.0,179.4
+uk,desmond15,Clackmannanshire,53.0,164.6
+uk,desmond15,Falkirk,53.0,159.4
+uk,desmond15,Glasgow City,53.0,158.1
+uk,ciara20,Merthyr Tydfil,84.0,133.3
+uk,ciara20,Caerphilly,72.0,132.8
+uk,ciara20,Torfaen,72.0,129.6
+uk,ciara20,Rhondda Cynon Taf,84.0,129.3
+uk,ciara20,Blaenau Gwent,78.0,127.0
+uk,babet23,Rotherham,74.0,93.4
+uk,babet23,Chesterfield,74.0,90.1
+uk,babet23,Manchester,69.0,89.3
+uk,babet23,North East Derbyshire,70.0,88.7
+uk,babet23,Stockport,69.0,87.4
+in,fani,Kamrup Metropolitan,179.0,191.2
+in,fani,Kamrup,186.0,190.3
+in,fani,Bongaigaon,170.0,181.4
+in,fani,Nalbari,168.0,179.1
+in,fani,Barpeta,168.0,171.9
+in,amphan,West Kameng,65.0,224.5
+in,amphan,East Kameng,89.0,210.0
+in,amphan,Papum Pare,90.0,201.1
+in,amphan,West Khasi Hills,240.0,192.6
+in,amphan,Lower Subansiri,90.0,184.4
+in,tauktae,Alappuzha,273.0,355.5
+in,tauktae,Lakshadweep,149.0,338.5
+in,tauktae,Mahe,170.0,296.7
+in,tauktae,Thrissur,195.0,277.1
+in,tauktae,Ernakulam,255.0,269.3
+in,hudhud,South Andaman,129.0,223.1
+in,hudhud,Visakhapatnam,130.0,185.0
+in,hudhud,North & Middle Andaman,165.0,175.7
+in,hudhud,Srikakulam,194.0,153.2
+in,hudhud,Vizianagaram,169.0,153.1
+in,odisha99,Bhadrak,100.0,377.9
+in,odisha99,Jagatsinghapur,70.0,366.0
+in,odisha99,Kendrapara,84.0,353.8
+in,odisha99,Jajapur,91.0,324.6
+in,odisha99,Puri,55.0,253.3
+in,michaung,Chennai,289.0,299.9
+in,michaung,Thiruvallur,376.0,268.6
+in,michaung,Sri Potti Sriramulu Nellore,398.0,265.3
+in,michaung,Yanam,193.0,234.8
+in,michaung,East Godavari,223.0,214.1
+in,biparjoy,East Khasi Hills,474.0,571.7
+in,biparjoy,West Khasi Hills,468.0,464.8
+in,biparjoy,Jaintia Hills,323.0,439.3
+in,biparjoy,Koch Bihar,256.0,421.7
+in,biparjoy,Kamrup,224.0,412.0
+in,kerala18,Kasaragod,309.0,378.1
+in,kerala18,Mahe,248.0,339.7
+in,kerala18,Ernakulam,271.0,323.5
+in,kerala18,Udupi,251.0,323.5
+in,kerala18,Kannur,225.0,323.2
+in,chennai15,Chennai,301.0,432.3
+in,chennai15,Kancheepuram,275.0,386.3
+in,chennai15,Puducherry,214.0,351.9
+in,chennai15,Thiruvallur,336.0,339.4
+in,chennai15,Karaikal,172.0,291.3
+in,mumbai05,Mumbai Suburban,495.0,504.5
+in,mumbai05,Mumbai,495.0,486.8
+in,mumbai05,Sindhudurg,401.0,481.1
+in,mumbai05,North Goa,323.0,477.1
+in,mumbai05,South Goa,301.0,457.5
+in,north23,Mandi,290.0,347.3
+in,north23,Bilaspur,290.0,341.6
+in,north23,Hamirpur,268.0,318.6
+in,north23,Solan,340.0,313.4
+in,north23,Sirmaur,267.0,309.9
+in,uttarakhand13,Mumbai,351.0,379.5
+in,uttarakhand13,Mahe,256.0,378.3
+in,uttarakhand13,Mumbai Suburban,351.0,370.4
+in,uttarakhand13,Kasaragod,351.0,356.9
+in,uttarakhand13,Raigarh,359.0,345.9
+us,louisiana16,"St. Mary Parish, LA",214.0,474.6
+us,louisiana16,"Iberia Parish, LA",347.0,454.3
+us,louisiana16,"St. Martin Parish, LA",329.0,450.4
+us,louisiana16,"Lafayette Parish, LA",347.0,424.6
+us,louisiana16,"Iberville Parish, LA",334.0,422.1
+us,harvey17,"Hardin County, TX",627.0,759.2
+us,harvey17,"Chambers County, TX",874.0,740.3
+us,harvey17,"Tyler County, TX",455.0,733.0
+us,harvey17,"Liberty County, TX",594.0,713.0
+us,harvey17,"Polk County, TX",399.0,689.5
+us,florence18,"New Hanover County, NC",485.0,335.5
+us,florence18,"Pender County, NC",243.0,319.3
+us,florence18,"Brunswick County, NC",485.0,317.5
+us,florence18,"Bladen County, NC",457.0,301.2
+us,florence18,"Columbus County, NC",424.0,283.9
+us,midwest19,"Hanson County, SD",69.0,80.7
+us,midwest19,"Miner County, SD",56.0,78.2
+us,midwest19,"Hutchinson County, SD",69.0,77.6
+us,midwest19,"Knox County, NE",76.0,77.1
+us,midwest19,"Oceana County, MI",36.0,76.6
+us,helene24,"Liberty County, FL",171.0,239.2
+us,helene24,"Polk County, NC",218.0,231.5
+us,helene24,"Henderson County, NC",262.0,228.5
+us,helene24,"Calhoun County, FL",171.0,225.4
+us,helene24,"Pickens County, SC",240.0,225.4
+ca,alberta13,"Division No. 6 (Calgary), AB",99.0,71.9
+ca,alberta13,"Division No. 3 (Pincher Creek), AB",88.0,70.7
+ca,alberta13,"Division No. 4 (Hanna), AB",34.0,48.6
+ca,alberta13,"Division No. 2 (Lethbridge), AB",38.0,42.3
+ca,toronto13,"Toronto, ON",27.0,49.8
+ca,toronto13,"Peel, ON",35.0,46.8
+ca,toronto13,"Dufferin, ON",35.0,41.0
+ca,toronto13,"York, ON",28.0,40.0
+ca,bc21,"Greater Vancouver, BC",175.0,259.7
+ca,bc21,"Fraser Valley, BC",172.0,258.2
+ca,bc21,"Capital, BC",95.0,252.2
+ca,bc21,"Cowichan Valley, BC",74.0,220.5
+ca,bc21,"Sunshine Coast, BC",99.0,194.7
+ca,novascotia23,"Lunenburg, NS",72.0,125.6
+ca,novascotia23,"Hants, NS",42.0,122.5
+ca,novascotia23,"Halifax, NS",35.0,101.9
+ca,novascotia23,"Colchester, NS",32.0,99.4
+ca,novascotia23,"Queens, NS",57.0,96.6
+ca,toronto24,"Halton, ON",47.0,71.9
+ca,toronto24,"Hamilton, ON",47.0,69.1
+ca,toronto24,"Toronto, ON",44.0,67.9
+ca,toronto24,"Peel, ON",39.0,65.7

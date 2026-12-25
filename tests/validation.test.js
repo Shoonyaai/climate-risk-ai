@@ -35,3 +35,10 @@ test('flood maps cover where past floods reached, as Sentinel-1 saw it', { skip:
   for (const c of sat.filter(c => c.id.endsWith('_aqueduct'))) assert.ok(c.auc >= .62, `${c.metric}: AUC ${c.auc.toFixed(2)}`)
   assert.ok(get('sat_bc21_aqueduct').hit100 >= .85, 'Sumas Prairie: seen water inside the 1-in-100 zone')
 })
+test('replay rain is close to the rain gauges in the big, long floods', { skip: !has || !fs.existsSync(new URL('../data/validation/sat_rain.csv', import.meta.url)) }, () => {
+  const rain = checks.filter(c => c.level === 'rain' && !c.unscored)
+  assert.ok(rain.length >= 15, `only ${rain.length} rain checks scored`)
+  const r = rain.map(c => c.ratio).sort((a, b) => a - b), med = r[r.length >> 1]
+  assert.ok(med >= .7 && med <= 1.1, `median model/gauge ${med.toFixed(2)}`)
+  for (const id of ['rain_kerala18', 'rain_harvey17', 'rain_desmond15']) assert.ok(get(id).ratio >= .7, `${get(id).metric}: x${get(id).ratio.toFixed(2)} of the gauges`)
+})

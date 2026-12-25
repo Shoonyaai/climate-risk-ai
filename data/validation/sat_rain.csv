@@ -1,0 +1,31 @@
+country,event,title,start,days,status,focus,touched,model_peak5,sat_peak5,ratio,gauges,gauge_peak5,sat_vs_gauge,model_vs_gauge,mean_ratio,rho,sat_max,sat_max_place,model_at_sat_max,model_max,model_max_place
+uk,summer07,Summer floods,2007-06-13,43,scored,18,361,65.0,104.4,0.639,80,51.7,1.083,0.905,0.633,0.782,119.7,Doncaster,72.0,82.0,Shropshire
+uk,cumbria09,Cumbria floods,2009-11-15,8,scored,18,155,74.0,141.2,0.501,54,45.2,1.409,0.892,0.486,0.857,166.4,Glasgow City,52.0,93.0,Dumfries and Galloway
+uk,winter14,Winter storms,2013-12-18,61,scored,18,346,41.0,114.9,0.368,72,56.1,1.099,0.705,0.363,0.725,157.7,East Dunbartonshire,35.0,68.0,Highland
+uk,desmond15,"Storms Desmond, Eva and Frank",2015-12-03,32,scored,18,292,76.0,152.9,0.472,74,58.8,1.36,0.886,0.455,0.749,189.4,East Dunbartonshire,53.0,100.0,Dumfries and Galloway
+uk,ciara20,Storms Ciara and Dennis,2020-02-07,14,scored,18,361,72.0,116.5,0.575,78,50.9,1.281,0.784,0.581,0.644,133.3,Merthyr Tydfil,84.0,99.0,Plymouth
+uk,babet23,Storm Babet,2023-10-17,7,scored,18,353,70.0,85.3,0.816,67,46.4,1.029,0.919,0.814,0.775,93.4,Rotherham,74.0,78.0,North Norfolk
+in,fani,Cyclone Fani,2019-04-27,9,scored,32,143,154.0,138.5,0.978,3,119.7,1.072,1.069,1.035,0.733,191.2,Kamrup Metropolitan,179.0,275.0,East Khasi Hills
+in,amphan,Cyclone Amphan,2020-05-15,8,scored,32,133,107.0,128.7,0.856,7,76.0,1.349,1.266,0.86,0.453,224.5,West Kameng,65.0,293.0,Balaghat
+in,tauktae,Cyclone Tauktae,2021-05-13,8,scored,32,187,183.5,182.7,0.936,9,213.2,0.831,0.803,0.998,0.327,355.5,Alappuzha,273.0,306.0,Sindhudurg
+in,hudhud,Cyclone Hudhud,2014-10-07,9,scored,32,197,97.5,112.3,0.963,3,165.9,0.531,0.445,0.92,0.608,223.1,South Andaman,129.0,194.0,Srikakulam
+in,odisha99,Odisha super cyclone,1999-10-25,10,scored,32,39,54.0,111.1,0.293,2,170.8,0.707,0.728,0.365,0.056,377.9,Bhadrak,100.0,164.0,Dakshina Kannada
+in,michaung,Cyclone Michaung,2023-12-01,7,scored,32,34,94.5,114.5,0.858,1,48.8,1.777,1.455,0.888,0.833,299.9,Chennai,289.0,398.0,Sri Potti Sriramulu Nellore
+in,biparjoy,Cyclone Biparjoy,2023-06-06,15,scored,32,103,218.5,336.6,0.668,2,221.6,1.599,1.387,0.691,0.663,571.7,East Khasi Hills,474.0,474.0,East Khasi Hills
+in,kerala18,Kerala floods,2018-08-05,18,scored,32,386,194.0,219.8,0.787,25,123.9,1.046,0.911,0.791,0.506,378.1,Kasaragod,309.0,309.0,Kasaragod
+in,chennai15,Chennai floods,2015-11-08,29,scored,32,41,120.0,158.6,0.696,2,511.0,0.754,0.483,0.752,0.68,432.3,Chennai,301.0,356.0,Sri Potti Sriramulu Nellore
+in,mumbai05,Maharashtra floods,2005-07-22,14,scored,32,238,200.5,266.9,0.702,17,152.1,1.051,0.828,0.796,0.574,504.5,Mumbai Suburban,495.0,495.0,Mumbai
+in,north23,Himachal and Punjab floods,2023-07-06,11,scored,32,412,209.5,237.9,0.845,43,144.2,0.857,0.771,0.897,0.506,347.3,Mandi,290.0,360.0,Ambala
+in,uttarakhand13,Uttarakhand floods,2013-06-13,8,scored,32,296,256.0,243.2,0.936,14,134.2,0.895,0.913,0.983,0.386,379.5,Mumbai,351.0,455.0,Rudraprayag
+us,flood93,Great Flood of 1993,1993-06-20,42,before satellite rain records (1998),,,,,,,,,,,,,,,,
+us,louisiana16,Louisiana floods,2016-08-10,8,scored,155,338,135.0,137.1,0.882,87,287.8,0.924,0.776,0.883,0.472,474.6,"St. Mary Parish, LA",214.0,347.0,"Lafayette Parish, LA"
+us,harvey17,Hurricane Harvey,2017-08-24,11,scored,155,109,155.0,182.2,0.845,75,794.5,0.84,0.742,0.856,0.746,759.2,"Hardin County, TX",627.0,874.0,"Chambers County, TX"
+us,florence18,Hurricane Florence,2018-09-12,9,scored,155,318,121.0,124.3,0.989,36,507.7,0.557,0.811,1.104,0.711,335.5,"New Hanover County, NC",485.0,485.0,"New Hanover County, NC"
+us,midwest19,Midwest floods,2019-03-10,15,scored,155,2417,50.0,58.9,0.827,67,69.8,1.021,0.879,0.814,0.488,80.7,"Hanson County, SD",69.0,76.0,"Antelope County, NE"
+us,helene24,Hurricane Helene,2024-09-23,8,scored,155,1046,176.0,168.1,1.004,80,353.1,0.632,0.7,0.97,0.718,239.2,"Liberty County, FL",171.0,262.0,"Buncombe County, NC"
+ca,saguenay96,Saguenay flood,1996-07-17,6,before satellite rain records (1998),,,,,,,,,,,,,,,,
+ca,alberta13,Southern Alberta floods,2013-06-18,7,scored,4,7,63.0,59.7,1.072,17,71.3,0.958,1.196,1.109,0.631,71.9,"Division No. 6 (Calgary), AB",99.0,99.0,"Division No. 6 (Calgary), AB"
+ca,toronto13,Toronto storm,2013-07-07,3,scored,4,8,31.5,43.9,0.724,12,46.6,0.766,0.741,0.703,-0.192,49.8,"Toronto, ON",27.0,35.0,"Peel, ON"
+ca,bc21,British Columbia atmospheric rivers,2021-11-12,6,scored,6,9,97.0,236.3,0.446,76,154.6,1.391,0.778,0.5,0.803,259.7,"Greater Vancouver, BC",175.0,175.0,"Greater Vancouver, BC"
+ca,novascotia23,Nova Scotia floods,2023-07-20,4,scored,10,12,37.0,94.5,0.433,59,121.9,0.85,0.319,0.469,0.049,125.6,"Lunenburg, NS",72.0,72.0,"Lunenburg, NS"
+ca,toronto24,Toronto flash floods,2024-07-14,4,scored,4,8,45.5,68.5,0.651,34,67.2,1.124,0.624,0.645,0.593,71.9,"Halton, ON",47.0,47.0,"Wellington, ON"

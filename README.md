@@ -60,6 +60,15 @@ much of it the model's flood maps cover (Aqueduct everywhere, FEMA zones in the 
 pages under "Past floods seen from space". Radar misses water in streets and under trees, and passes can come after the
 water has gone, so floods with too little open water seen are listed but not scored.
 
+### Rain check: the rain each replay uses
+
+`pipeline/sat_rain.py` (`npm run data:rain`) sets the daily rain the replays use (NASA POWER, one ~50 km cell per
+district) against NASA GPM IMERG Final satellite rain averaged over each district's outline, and against NOAA GHCN-Daily
+rain gauges in the districts the flood touched, over each event's wettest 5 days. IMERG needs a free NASA Earthdata
+token in `EARTH_DATA_TOKEN` (environment or `.env`, which git ignores; tokens last 60 days). Grids are cut to each
+country on NASA's server and cached in `data/raw/validation/rain/`; results go to `data/validation/sat_rain.csv` and
+`sat_rain_places.csv`. The gauges are the referee: IMERG reads high against them in Britain's winter storms.
+
 ## Internal raw-data page
 
 `/internal` (internal.html, src/internal) browses, previews and queries the raw files in
