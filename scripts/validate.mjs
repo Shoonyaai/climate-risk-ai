@@ -192,16 +192,32 @@ function satellite(cc) {
   }
 }
 
+// Rain the replays use (NASA POWER, one ~50 km cell per district) against NOAA rain gauges and GPM IMERG satellite rain
+// (pipeline/sat_rain.py). Scored against the gauges: within a third agrees, within a factor of 2 is rough. Events before
+// 1998, or with fewer than 5 gauges that caught 25 mm, are listed with the satellite figures but not scored.
+function rain(cc) {
+  if (!fs.existsSync(new URL('sat_rain.csv', V))) return
+  for (const r of csv('sat_rain.csv').filter(r => r.country === cc)) {
+    const base = { country: cc, level: 'rain', id: `rain_${r.event}`, kind: 'rain', event: r.event, metric: `${r.title}, ${r.start.slice(0, 4)}: wettest 5 days`, source: 'NOAA GHCN-Daily rain gauges; NASA GPM IMERG Final V07 (satellite, gauge-calibrated)' }
+    if (r.status !== 'scored') { check({ ...base, unscored: true, verdict: 'no data', note: `not scored: ${r.status}`, source: 'NASA POWER against GPM IMERG' }); continue }
+    const sat = `in the wettest ${r.focus} districts the model has ${Math.round(r.model_peak5)} mm and the satellite ${Math.round(r.sat_peak5)} mm (×${(+r.ratio).toFixed(2)}); it puts the rain in the same places with a rank correlation of ${(+r.rho).toFixed(2)}; the satellite's wettest district, ${r.sat_max_place}, had ${Math.round(r.sat_max)} mm, the model ${Math.round(r.model_at_sat_max)} mm`
+    const c = { ...base, model_peak5: +r.model_peak5, sat_peak5: +r.sat_peak5, satRatio: +r.ratio, rho: +r.rho, gauges: +r.gauges || 0 }
+    if (!(c.gauges >= 5)) { check({ ...c, unscored: true, verdict: 'no data', note: `not scored: ${c.gauges ? `only ${c.gauges}` : 'no'} gauge${c.gauges === 1 ? '' : 's'} with a full record that caught 25 mm; ${sat}` }); continue }
+    Object.assign(c, { gauge: +r.gauge_peak5, ratio: +r.model_vs_gauge, satGauge: +r.sat_vs_gauge, note: `at ${c.gauges} gauges that caught at least 25 mm (median ${Math.round(r.gauge_peak5)} mm), the satellite read ×${(+r.sat_vs_gauge).toFixed(2)}; ${sat}` })
+    c.verdict = verdictRatio(c.ratio, 4 / 3, 2); checks.push(c)
+  }
+}
+
 export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
   YEARS = years; checks.length = 0
-  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); rain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
   return checks.slice()
 }
 
 if (CLI) {
   runChecks(ONLY.length ? ONLY : undefined, YEARS, console.error)
   const fmt = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 100 ? Math.round(x).toLocaleString('en') : (+x).toPrecision(3)
-  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
+  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'rain' ? (c.unscored ? `satellite x${c.satRatio?.toFixed(2) ?? '-'}; ${c.note.slice(0, 60)}` : `x${c.ratio.toFixed(2)} of ${c.gauges} gauges, satellite x${c.satGauge.toFixed(2)} of gauges, x${c.satRatio.toFixed(2)} model/satellite, rho ${c.rho.toFixed(2)}`) : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
   const tally = checks.filter(c => !c.calibrated && !c.unscored).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
   console.log(tally)
   const out = { generated: new Date().toISOString().slice(0, 10), years: YEARS, checks, tally }

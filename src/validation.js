@@ -1,7 +1,7 @@
 // The validation layer on the method page: each country's model against government figures (scripts/validate.mjs).
 import { esc } from './format.js'
 
-const LEVEL = { national: 'Country', state: 'States and provinces', province: 'States and provinces', county: 'Counties and districts', district: 'Counties and districts', city: 'Cities: flood maps', asset: 'Asset values', event: 'Past floods, replayed on today\'s buildings', satellite: 'Past floods seen from space: where the water went' }
+const LEVEL = { national: 'Country', state: 'States and provinces', province: 'States and provinces', county: 'Counties and districts', district: 'Counties and districts', city: 'Cities: flood maps', asset: 'Asset values', event: 'Past floods, replayed on today\'s buildings', satellite: 'Past floods seen from space: where the water went', rain: 'Past floods: the rain the model used, against rain gauges and satellites' }
 const ORDER = Object.keys(LEVEL)
 const MARK = { agrees: '✓ agrees', good: '✓ good', fair: '~ fair', poor: '↓ poor', rough: '~ rough', 'too low': '↓ too low', 'too high': '↑ too high', 'no data': '–' }
 const num = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString('en') : Math.abs(x) >= 10 ? x.toFixed(0) : x.toPrecision(2)
@@ -24,12 +24,17 @@ export async function fillValidation(el) {
     seen.add(title); rows.push(`<tr><th colspan="4" class="grp">${esc(title)}</th></tr>`, ...a.map(row))
   }
   el.innerHTML = `<h3>Checked against government figures</h3>
-<p>The model is run as it stands and set against published government figures: national and regional loss estimates, counts of properties in official flood zones, the official 1-in-100 floodplain where a city publishes one, the cost of power plants, the recorded cost of past floods, and where past floods actually reached as Sentinel-1 radar saw it. Of ${ind.length} independent checks, <b>${ok}</b> agree (within a factor of 2, or rank regions alike with a correlation of 0.6 or more) and another <b>${near}</b> ${near === 1 ? 'is' : 'are'} within a factor of 3. Checks marked <i>calibrated</i> used the same source to set the model, so they are shown but not counted. In the satellite checks, AUC is how well the flood map singles out the ground that went under water (0.5 is chance, 1 is perfect; 0.75 or more counts as good); floods the radar could not see are listed but not scored.</p>
+<p>The model is run as it stands and set against published government figures: national and regional loss estimates, counts of properties in official flood zones, the official 1-in-100 floodplain where a city publishes one, the cost of power plants, the recorded cost of past floods, and where past floods actually reached as Sentinel-1 radar saw it. Of ${ind.length} independent checks, <b>${ok}</b> agree (within a factor of 2, or rank regions alike with a correlation of 0.6 or more) and another <b>${near}</b> ${near === 1 ? 'is' : 'are'} within a factor of 3. Checks marked <i>calibrated</i> used the same source to set the model, so they are shown but not counted. In the satellite checks, AUC is how well the flood map singles out the ground that went under water (0.5 is chance, 1 is perfect; 0.75 or more counts as good); floods the radar could not see are listed but not scored. The rain checks set the daily rain each replay uses (NASA POWER, one ~50 km cell per district) against NOAA rain gauges in the districts the flood touched, over its wettest 5 days; within a third agrees. NASA's GPM IMERG satellite rain is shown alongside: it averages each district's outline, but reads somewhat high against the gauges in Britain's winter storms.</p>
 <table class="val"><tr><th>Check</th><th class="n">Model</th><th class="n">Government figure</th><th>Result</th></tr>${rows.join('')}</table>
 <p class="note">Money is at 2024 prices. Ranges show a low and a high official figure where the source gives one, or where one record is a floor (insured damage) and another a ceiling (all costs, wind included). Run on ${esc(v.generated)} with ${v.years.toLocaleString('en')} simulated years; the tables and the script are in data/validation and scripts/validate.mjs.</p>`
 }
 
 function row(c) {
+  if (c.kind === 'rain') {
+    const mod = c.unscored ? (c.satRatio ? `×${c.satRatio.toFixed(2)} of the satellite` : '–') : `×${c.ratio.toFixed(2)} of the gauges`
+    const off = c.unscored ? '<span class="dim">not scored</span>' : `${c.gauges} gauges, median ${num(c.gauge)} <span class="dim">mm</span>`
+    return `<tr><td>${esc(c.metric)}<div class="dim small">${esc(c.source)}${c.note ? ` · ${esc(c.note)}` : ''}</div></td><td class="n">${mod}</td><td class="n">${off}</td><td class="v ${c.unscored ? 'dim' : c.verdict.replace(' ', '-')}">${c.unscored ? '–' : MARK[c.verdict] || c.verdict}</td></tr>`
+  }
   if (c.kind === 'skill') {
     const pc = x => `${Math.round(x * 100)}%`
     const mod = c.unscored ? '–' : `${pc(c.hit100)} of it in the 1-in-100 zone <span class="dim">(AUC ${c.auc.toFixed(2)})</span>`
