@@ -1,6 +1,7 @@
 """climatewiz internal API: browse, preview and query the raw data bucket. Runs on Cloud Run behind Firebase Hosting
 (/api/internal/** on climatewiz.shoonyaai.com). Every request needs a Firebase ID token from a Google sign-in with a
-verified @shoonyaai.com address. The service account can only read the one bucket.
+verified @shoonyaai.com address: an email-link
+sign-in (Firebase reports it as "password", verified by the link sent to the inbox) or a Google account on that address. The service account can only read the one bucket.
 
 Local run (no sign-in, your own gcloud credentials):  INTERNAL_DEV=1 uvicorn main:app --port 8787
 """
@@ -37,8 +38,8 @@ def user(authorization: str | None) -> str:
     try: c = id_token.verify_firebase_token(authorization[7:], _req, audience=PROJECT)
     except Exception: raise HTTPException(401, "Your sign-in has expired: sign in again")
     email = (c.get("email") or "").lower()
-    if not (c.get("email_verified") and email.endswith("@" + DOMAIN) and c.get("firebase", {}).get("sign_in_provider") == "google.com"):
-        raise HTTPException(403, f"Only verified @{DOMAIN} Google accounts can use this page")
+    if not (c.get("email_verified") and email.endswith("@" + DOMAIN) and c.get("firebase", {}).get("sign_in_provider") in ("password", "google.com")):
+        raise HTTPException(403, f"Only verified @{DOMAIN} addresses can use this page")
     return email
 
 

@@ -54,7 +54,7 @@ A copy of all of `data/raw` (about 3 GB with the US) is kept in the private buck
 ## Internal raw-data page
 
 `/internal` (internal.html, src/internal) browses, previews and queries the raw files in
-`gs://lift-ai-platform-climatewiz-data/raw` for people signed in with a verified @shoonyaai.com Google account.
+`gs://lift-ai-platform-climatewiz-data/raw` for people signed in with a verified @shoonyaai.com address: an email link sent to the work inbox (shoonyaai.com mail is not on Google Workspace), or Google for a work address that is also a Google account.
 Queries are read-only DuckDB SQL; `raw('us/file.parquet')` names a file in the bucket.
 
 - The API is internal/server (FastAPI + DuckDB) on Cloud Run as `climatewiz-internal`, reached through the Firebase

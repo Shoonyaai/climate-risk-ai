@@ -1,8 +1,9 @@
 // Internal raw-data review: browse the private bucket, preview files and run read-only DuckDB queries through
-// /api/internal (internal/server on Cloud Run). Sign-in is Google through Firebase Auth; the server accepts only
-// verified @shoonyaai.com accounts. In `npm run dev` the page skips sign-in and talks to a local INTERNAL_DEV server.
+// /api/internal (internal/server on Cloud Run). Sign-in is a Firebase email link sent to the work inbox (shoonyaai.com mail
+// is not Google Workspace), or Google for anyone whose work address is a Google account; the server accepts only
+// verified @shoonyaai.com addresses. In `npm run dev` the page skips sign-in and talks to a local INTERNAL_DEV server.
 import { initializeApp } from 'firebase/app'
-import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth'
+import { getAuth, GoogleAuthProvider, isSignInWithEmailLink, onAuthStateChanged, sendSignInLinkToEmail, signInWithEmailLink, signInWithPopup, signOut } from 'firebase/auth'
 
 const DEV = import.meta.env.DEV
 const API = 'api/internal'
@@ -24,7 +25,7 @@ async function api(path, opt = {}) {
 const json = async (p, o) => (await api(p, o)).json()
 
 // ---------- sign-in ----------
-function gate(msg = '') { $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg }
+function gate(msg = '') { $('app').hidden = true; $('gate').hidden = false; $('gatemsg').textContent = msg; $('gatemsg').className = '' }
 async function enter() {
   try {
     const me = await json('/me')
@@ -34,11 +35,32 @@ async function enter() {
     open(location.hash.startsWith('#') ? decodeURIComponent(location.hash.slice(1)) : '')
   } catch (e) { gate(e.message); if (!DEV) signOut(auth) }
 }
+const DOMAIN = '@shoonyaai.com', EKEY = 'climatewiz-internal-email'
+const say = (m, ok) => { $('gatemsg').textContent = m; $('gatemsg').className = ok ? 'ok' : '' }
+$('linkform').addEventListener('submit', async e => {
+  e.preventDefault(); const email = $('email').value.trim().toLowerCase()
+  if (!email.endsWith(DOMAIN)) return say(`Use your ${DOMAIN} address.`)
+  const b = e.submitter; b.disabled = true; say('Sending…', true)
+  try {
+    await sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true })
+    localStorage.setItem(EKEY, email); say(`Sign-in link sent to ${email}. Open it in this browser; it may take a minute, and check spam.`, true)
+  } catch (err) { say(err.code === 'auth/operation-not-allowed' ? 'Email-link sign-in is not turned on in Firebase Auth.' : err.message) }
+  b.disabled = false
+})
+// Back from the emailed link: finish signing in, then drop the one-time code from the address bar.
+async function finishLink() {
+  if (DEV || !isSignInWithEmailLink(auth, location.href)) return
+  let email = localStorage.getItem(EKEY)
+  if (!email) { say('Enter the address the link was sent to, then open the link again.'); history.replaceState(null, '', location.pathname); return }
+  try { await signInWithEmailLink(auth, email, location.href); localStorage.removeItem(EKEY) }
+  catch (err) { say(err.code === 'auth/invalid-action-code' ? 'That link has expired or was already used: send a new one.' : err.message) }
+  history.replaceState(null, '', location.pathname)
+}
 $('signin').addEventListener('click', async () => {
-  const p = new GoogleAuthProvider(); p.setCustomParameters({ hd: 'shoonyaai.com', prompt: 'select_account' })
+  const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' })
   try { await signInWithPopup(auth, p) } catch (e) { $('gatemsg').textContent = e.code === 'auth/unauthorized-domain' ? 'This site is not yet allowed to sign in with Google: add it to Firebase Auth\'s authorized domains.' : e.message }
 })
-if (DEV) enter(); else onAuthStateChanged(auth, u => u ? enter() : gate())
+if (DEV) enter(); else finishLink().then(() => onAuthStateChanged(auth, u => u ? enter() : gate($('gatemsg').textContent)))
 
 // ---------- browsing ----------
 let dir = '', entries = []
