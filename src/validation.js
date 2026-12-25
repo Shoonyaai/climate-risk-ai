@@ -1,9 +1,9 @@
 // The validation layer on the method page: each country's model against government figures (scripts/validate.mjs).
 import { esc } from './format.js'
 
-const LEVEL = { national: 'Country', state: 'States and provinces', province: 'States and provinces', county: 'Counties and districts', district: 'Counties and districts', city: 'Cities: flood maps', asset: 'Asset values', event: 'Past floods, replayed on today\'s buildings' }
+const LEVEL = { national: 'Country', state: 'States and provinces', province: 'States and provinces', county: 'Counties and districts', district: 'Counties and districts', city: 'Cities: flood maps', asset: 'Asset values', event: 'Past floods, replayed on today\'s buildings', satellite: 'Past floods seen from space: where the water went' }
 const ORDER = Object.keys(LEVEL)
-const MARK = { agrees: '✓ agrees', good: '✓ good', fair: '~ fair', rough: '~ rough', 'too low': '↓ too low', 'too high': '↑ too high', 'no data': '–' }
+const MARK = { agrees: '✓ agrees', good: '✓ good', fair: '~ fair', poor: '↓ poor', rough: '~ rough', 'too low': '↓ too low', 'too high': '↑ too high', 'no data': '–' }
 const num = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString('en') : Math.abs(x) >= 10 ? x.toFixed(0) : x.toPrecision(2)
 
 export function validationShell(cc) {
@@ -15,7 +15,7 @@ export async function fillValidation(el) {
   const cc = el.dataset.cc
   let v
   try { v = await (await fetch('data/validation.json')).json() } catch { el.querySelector('.note').textContent = 'The validation results could not be loaded.'; return }
-  const C = v.checks.filter(c => c.country === cc), ind = C.filter(c => !c.calibrated)
+  const C = v.checks.filter(c => c.country === cc), ind = C.filter(c => !c.calibrated && !c.unscored)
   const ok = ind.filter(c => ['agrees', 'good'].includes(c.verdict)).length, near = ind.filter(c => ['rough', 'fair'].includes(c.verdict)).length
   const groups = ORDER.map(l => [LEVEL[l], C.filter(c => c.level === l)]).filter(([, a]) => a.length)
   const seen = new Set(), rows = []
@@ -24,12 +24,18 @@ export async function fillValidation(el) {
     seen.add(title); rows.push(`<tr><th colspan="4" class="grp">${esc(title)}</th></tr>`, ...a.map(row))
   }
   el.innerHTML = `<h3>Checked against government figures</h3>
-<p>The model is run as it stands and set against published government figures: national and regional loss estimates, counts of properties in official flood zones, the official 1-in-100 floodplain where a city publishes one, the cost of power plants, and the recorded cost of past floods. Of ${ind.length} independent checks, <b>${ok}</b> agree (within a factor of 2, or rank regions alike with a correlation of 0.6 or more) and another <b>${near}</b> ${near === 1 ? 'is' : 'are'} within a factor of 3. Checks marked <i>calibrated</i> used the same source to set the model, so they are shown but not counted.</p>
+<p>The model is run as it stands and set against published government figures: national and regional loss estimates, counts of properties in official flood zones, the official 1-in-100 floodplain where a city publishes one, the cost of power plants, the recorded cost of past floods, and where past floods actually reached as Sentinel-1 radar saw it. Of ${ind.length} independent checks, <b>${ok}</b> agree (within a factor of 2, or rank regions alike with a correlation of 0.6 or more) and another <b>${near}</b> ${near === 1 ? 'is' : 'are'} within a factor of 3. Checks marked <i>calibrated</i> used the same source to set the model, so they are shown but not counted. In the satellite checks, AUC is how well the flood map singles out the ground that went under water (0.5 is chance, 1 is perfect; 0.75 or more counts as good); floods the radar could not see are listed but not scored.</p>
 <table class="val"><tr><th>Check</th><th class="n">Model</th><th class="n">Government figure</th><th>Result</th></tr>${rows.join('')}</table>
 <p class="note">Money is at 2024 prices. Ranges show a low and a high official figure where the source gives one, or where one record is a floor (insured damage) and another a ceiling (all costs, wind included). Run on ${esc(v.generated)} with ${v.years.toLocaleString('en')} simulated years; the tables and the script are in data/validation and scripts/validate.mjs.</p>`
 }
 
 function row(c) {
+  if (c.kind === 'skill') {
+    const pc = x => `${Math.round(x * 100)}%`
+    const mod = c.unscored ? '–' : `${pc(c.hit100)} of it in the 1-in-100 zone <span class="dim">(AUC ${c.auc.toFixed(2)})</span>`
+    const off = c.unscored ? '<span class="dim">not scored</span>' : `water on ${(c.water * 100).toFixed(1)}% of the land`
+    return `<tr><td>${esc(c.metric)}<div class="dim small">${esc(c.source)}${c.note ? ` · ${esc(c.note)}` : ''}</div></td><td class="n">${mod}</td><td class="n">${off}</td><td class="v ${c.unscored ? 'dim' : c.verdict.replace(' ', '-')}">${c.unscored ? '–' : MARK[c.verdict] || c.verdict}</td></tr>`
+  }
   const off = c.kind === 'rank' ? 'same regions' : c.kind === 'range' ? `${num(c.low)} to ${num(c.high)}` : num(c.official)
   const mod = c.kind === 'rank' ? `rank correlation ${c.rho.toFixed(2)}, ${c.n} regions` : `${num(c.model)}${c.ratio && c.kind !== 'range' ? ` <span class="dim">(×${c.ratio.toFixed(2)})</span>` : ''}`
   const unit = c.kind === 'rank' ? '' : ` <span class="dim">${esc(c.unit)}</span>`

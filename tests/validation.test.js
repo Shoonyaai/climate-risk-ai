@@ -29,3 +29,9 @@ test('official floodplains and Scottish counts are applied where they calibrate 
 test('replays: the big US floods land within NFIP and NOAA bounds', { skip: !has }, () => {
   for (const id of ['us_ev_flood93', 'us_ev_harvey17', 'us_ev_florence18']) assert.equal(get(id).verdict, 'agrees', get(id).metric)
 })
+test('flood maps cover where past floods reached, as Sentinel-1 saw it', { skip: !has || !fs.existsSync(new URL('../data/validation/sat_extent.csv', import.meta.url)) }, () => {
+  const sat = checks.filter(c => c.level === 'satellite' && !c.unscored)
+  assert.ok(sat.length >= 5, `only ${sat.length} satellite checks scored`)
+  for (const c of sat.filter(c => c.id.endsWith('_aqueduct'))) assert.ok(c.auc >= .62, `${c.metric}: AUC ${c.auc.toFixed(2)}`)
+  assert.ok(get('sat_bc21_aqueduct').hit100 >= .85, 'Sumas Prairie: seen water inside the 1-in-100 zone')
+})
