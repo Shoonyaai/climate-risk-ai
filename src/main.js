@@ -9,7 +9,7 @@ import { assetView } from './assetview.js'
 import { DESIGN, DESIGN_NOTE } from './assets.js'
 
 const $ = id => document.getElementById(id), base = new URL('./', document.baseURI).href
-const RAMP = ['#4a4468', '#6b4c78', '#904f82', '#b65489', '#dc5f8d', '#f98fa8', '#ffd3da']
+const RAMP = ['#3a2c6b', '#5b2d86', '#8a2f8c', '#bb3c83', '#e65a72', '#fb8b62', '#ffc98a']
 const state = { p: { ...M.DEFAULTS }, metric: 'ratio', image: '', layers: { columns: true, rivers: true, storms: false, sensors: false }, sel: -1, city: 'Mumbai', rp: 100, source: 'both', record: false, event: 'fani', day: 99, acls: -1, adist: -1, aid: -1 }
 let data, d, o, cities, replays, AV, S, S0, stage, base0, sim, sim0, fin, fin0, view = 'india', busy = true, twin, grid = null
 
@@ -188,7 +188,7 @@ function tick(dt = 0) { const v = stage.stormAt(state.day, dt), [y, m, q] = ev.s
 let evBreaks
 function renderEvent() {
   const r = M.replay(data, M.TODAY, ev, state.day - .001), end = M.replay(data, M.TODAY, ev); values = [...r.loss]; const pos = [...end.loss].filter(x => x > 1); evBreaks = classes(pos.length > 7 ? pos : [1, 2, 3, 4, 5, 6, 7, 8])
-  const day = Math.min(dayCount() - 1, Math.max(0, Math.floor(state.day - .001))), wet = ev.rain[day]; stage.paint(values.map((x, i) => x > 1 ? RAMP[evBreaks.filter(t => x >= t).length] : wet[i] > 60 ? '#3f86b8' : wet[i] > 20 ? '#386f99' : wet[i] > 5 ? '#33597c' : '#2d4a67')); stage.columns(values, Math.max(...end.loss) * 1.15); stage.imagery(''); stage.rivers.visible = true; stage.storms.visible = false; stage.select(-1)
+  const day = Math.min(dayCount() - 1, Math.max(0, Math.floor(state.day - .001))), wet = ev.rain[day]; stage.paint(values.map((x, i) => x > 1 ? RAMP[evBreaks.filter(t => x >= t).length] : wet[i] > 60 ? '#2f8fd0' : wet[i] > 20 ? '#386f99' : wet[i] > 5 ? '#244a72' : '#1a2740')); stage.columns(values, Math.max(...end.loss) * 1.15); stage.imagery(''); stage.rivers.visible = true; stage.storms.visible = false; stage.select(-1)
   const g = o.sensors.filter(s => s[0] === 'rain'), over = g.map(s => r.r5[s[3]] >= M.level(d.gF[s[3]], 10)); let gi = 0; stage.sensors(o.sensors, o.sensors.map(s => s[0] === 'rain' ? (over[gi++] ? '#ff5c8a' : '#ffffff') : '#5f7d98'))
   const rep = REPORT[ev.id], top = [...r.loss.keys()].sort((a, b) => r.loss[b] - r.loss[a]).slice(0, 8).filter(i => r.loss[i] > 1), treaty = Math.min(fin0.exhaust - fin0.attach, Math.max(0, r.gross - fin0.attach))
   $('right').innerHTML = `<h2>${esc(ev.title)}, ${ev.year}, if it hit today</h2><p class="big">${inr(r.econ)}</p><p>modelled loss ${state.day >= dayCount() ? 'in total' : 'so far'}</p>
@@ -202,7 +202,7 @@ ${rep ? `<h3>Against the record, ₹ crore</h3>${bars([['Model, today', end.econ
 
 
 // ---------- real assets ----------
-const ACUTS = [.01, .05, .2, .5], badge = g => `<b style="background:${GRADE_C[g]};color:${g > 2 ? '#06182b' : '#fff'}">${K.GRADES[g]}</b>`
+const ACUTS = [.01, .05, .2, .5], badge = g => `<b style="background:${GRADE_C[g]};color:${g > 3 ? '#04121f' : '#fff'}">${K.GRADES[g]}</b>`
 function makeAV(A) {
   return assetView({
     cc: 'in', valueLabel: '₹ crore', example: 'Marine Drive, Mumbai', fly: (lon, lat) => stage.fly(lon, lat, 3),
@@ -220,8 +220,8 @@ function makeAV(A) {
 }
 function renderAssets() {
   if (!AV) return
-  stage.paint(d.name.map(() => '#2d4a67')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.storms.visible = false; stage.select(state.adist)
-  const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#2d4a67'), 6)
+  stage.paint(d.name.map(() => '#1a2740')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.storms.visible = false; stage.select(state.adist)
+  const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#1a2740'), 6)
   if (state.aid === -2 && AV.hasEstimate()) $('right').innerHTML = AV.estimateCard(S, S0)
   else if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
   $('foot').innerHTML = `<div class="key"><b>Asset rating: expected yearly flood loss as a share of value</b><div>${GRADE_C.map(c => `<i style="background:${c}"></i>`).join('')}</div><div>${K.GRADES.map((g, k) => `<span>${g} ${k ? `≥${ACUTS[k - 1]}%` : `<${ACUTS[0]}%`}</span>`).join('')}</div><small>Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them</small></div>`

@@ -1,6 +1,6 @@
 // Small SVG and HTML charts. Text uses text colours; identity is carried by the mark beside it.
 import { esc } from './format.js'
-export const PERIL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'], TODAY = '#a9c3da', SCEN = '#ff5c8a'
+export const PERIL = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'], TODAY = '#7f93b0', SCEN = '#ff4f8b'
 const tip = document.getElementById('tip')
 export function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 14)) + 'px'; tip.style.top = Math.max(8, y + r.height + 24 > innerHeight ? y - r.height - 12 : y + 14) + 'px' }
 export const hideTip = () => { tip.hidden = true }
@@ -34,4 +34,11 @@ ${mark ? `<circle cx="${x(mark[0])}" cy="${y(mark[1])}" r="5" fill="${mark[2]}" 
     svg.onpointerleave = () => { cross.setAttribute('visibility', 'hidden'); hideTip() }
   }
   draw(); el._ro?.disconnect(); let w = el.clientWidth; el._ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; draw() } }); el._ro.observe(el)
+}
+
+// Filled part of every range slider (CSS reads --p), kept in step with its value.
+const rangeFill = el => { const lo = +el.min || 0, hi = +el.max || 100; el.style.setProperty('--p', `${((+el.value - lo) / ((hi - lo) || 1)) * 100}%`) }
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', e => { if (e.target.type === 'range') rangeFill(e.target) })
+  new MutationObserver(() => document.querySelectorAll('input[type=range]').forEach(rangeFill)).observe(document.documentElement, { childList: true, subtree: true })
 }

@@ -2,7 +2,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { cellDepth as indiaDepth, depthDamage as indiaDamage } from './model.js'
-const SEA = new THREE.Color('#0a2540')
+const SEA = new THREE.Color('#081224')
 // A region: raster bounds, world scale (units per degree of latitude), vertical exaggeration and camera homes.
 export const INDIA = { lon0: 67.5, lon1: 98, lat0: 6, lat1: 37.6, kx: .93, cx: 82.75, cz: 21.8, s: 1, ex: 1.9e-4, prefix: '', images: ['bluemarble', 'ndvi', 'lst'], cam: [[0, 36, 17], [0, 0, 1.2]], depth: indiaDepth, damage: indiaDamage, maxCol: 3.6, colW: .14 }
 const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`Could not load ${src}`)); i.src = src })
@@ -55,15 +55,15 @@ export class Stage {
       fragmentShader: `uniform sampler2D ids,lut,shade,img; uniform float mixImg,sel,lutN; uniform vec2 px; uniform vec3 sea; varying vec2 vUv; varying float vY;
 float id(vec2 u){ vec4 t=texture2D(ids,u); return floor(t.r*255.+.5)*256.+floor(t.g*255.+.5); }
 void main(){ float i=id(vUv), s=texture2D(shade,vUv).r*1.35; vec3 c;
- if(i<.5){ c=vY>.0012? vec3(.16,.25,.34)*(.4+.75*s) : sea*1.12; }
+ if(i<.5){ c=vY>.0012? vec3(.10,.15,.24)*(.35+.8*s) : sea; float fe=smoothstep(0.,.09,vUv.x)*smoothstep(0.,.09,1.-vUv.x)*smoothstep(0.,.09,vUv.y)*smoothstep(0.,.09,1.-vUv.y); c=mix(sea,c,fe); }
  else { vec3 k=i>59999.?vec3(.27,.36,.45):texture2D(lut,vec2((i+.5)/lutN,.5)).rgb; c=k*(.42+.62*s); if(mixImg>.5) c=texture2D(img,vUv).rgb*1.15;
   vec2 w=max(px,fwidth(vUv)*.6); float a=id(vUv+vec2(w.x,0.)),b=id(vUv+vec2(0.,w.y)),e=id(vUv-vec2(w.x,0.)),f=id(vUv-vec2(0.,w.y)); bool edge=a!=i||b!=i||e!=i||f!=i;
-  if(edge) c=mix(c,vec3(.04,.12,.22),.5); if(abs(i-sel)<.5) c=edge?vec3(1.):mix(c,vec3(1.),.22); }
+  if(edge) c=mix(c,vec3(.02,.05,.11),.55); if(abs(i-sel)<.5) c=edge?vec3(1.):mix(c,vec3(1.),.22); }
  gl_FragColor=vec4(c,1.); }` })
     const S = this.india.scene; S.add(new THREE.Mesh(grid(w, h, i => X(LON0 + (i + .5) / w * (LON1 - LON0)), j => Z(LAT1 - (j + .5) / h * (LAT1 - LAT0)), (i, j) => this.elev[j * w + i] * EX), this.mat))
     const seg = (lines, color, opacity, lift) => { const p = []; for (const l of lines) for (let k = 1; k < l.length; k++) for (const q of [l[k - 1], l[k]]) p.push(X(q[0]), this.height(q[0], q[1]) * EX + lift, Z(q[1])); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity })); S.add(m); return m }
-    this.rivers = seg(rivers.map(r => r.p), '#8fd3ff', .8, .012); this.storms = seg((storms ?? []).filter(s => s.y >= 1990).map(s => s.p), '#d9f0ff', .28, .05)
-    const N = d.name.length; this.d = d; this.cols = new THREE.InstancedMesh(new THREE.BoxGeometry(this.g.colW, 1, this.g.colW).translate(0, .5, 0), new THREE.MeshLambertMaterial({ color: '#d9f0ff' }), N); this.cols.frustumCulled = false; S.add(this.cols)
+    this.rivers = seg(rivers.map(r => r.p), '#56d8ff', .75, .012); this.storms = seg((storms ?? []).filter(s => s.y >= 1990).map(s => s.p), '#d9f0ff', .28, .05)
+    const N = d.name.length; this.d = d; this.cols = new THREE.InstancedMesh(new THREE.BoxGeometry(this.g.colW, 1, this.g.colW).translate(0, .5, 0), new THREE.MeshLambertMaterial({ color: '#e8f6ff', emissive: '#1a4a66', emissiveIntensity: .35 }), N); this.cols.frustumCulled = false; S.add(this.cols)
     this.dirty = true
   }
   height(lon, lat) { const { lon0: LON0, lon1: LON1, lat0: LAT0, lat1: LAT1 } = this.g, i = Math.round((lon - LON0) / (LON1 - LON0) * this.ew - .5), j = Math.round((LAT1 - lat) / (LAT1 - LAT0) * this.eh - .5); return i < 0 || j < 0 || i >= this.ew || j >= this.eh ? 0 : this.elev[j * this.ew + i] }
