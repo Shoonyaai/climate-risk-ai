@@ -243,13 +243,14 @@ function makeAV(A) {
     registerNote: "Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × NRCan's replacement cost per m² for the use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × replacement cost per kW; a flood reaches only part of it (a dam passes floods). Buildings are a random sample, the others close to complete.",
   })
 }
+const assetAt = e => { if (!AV || !e) return -1; const vis = AV.visible({ cls: state.acls }); return stage.nearPoint(e, k => vis[k]) }
 function renderAssets() {
   if (!AV) return
   stage.paint(d.name.map(() => '#1a2740')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.select(state.adist)
   const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#1a2740'), 6)
   if (state.aid === -2 && AV.hasEstimate()) $('right').innerHTML = AV.estimateCard(S, S0)
   else if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
-  $('foot').innerHTML = gradeKey(ASSET_CUTS, 'Asset rating: expected yearly flood loss as a share of value', 'Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them')
+  $('foot').innerHTML = gradeKey(ASSET_CUTS, 'Asset rating: expected yearly flood loss as a share of value', 'Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a dot for one asset, or an area to list them')
 }
 function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }
 
@@ -320,8 +321,8 @@ async function start(saved) {
     for (const c of cities) stage.cityLabel(c, () => { state.city = c.n; state.source = c.kind === 'river' ? 'rain' : 'both'; location.hash = 'cities' })
     say(`Simulating ${num(YEARS)} years of floods in 283 census divisions`); base0 = await run(TODAY0); S0 = M.setup(data, TODAY0); fin0 = M.finance(base0, TODAY0, base0)
     AV = makeAV(assets); sim = await run({ ...state.p }); sim0 = adapted(state.p) ? await run({ ...state.p, defences: 0, suds: 0, resist: 0, resil: 0 }) : null; fin = M.finance(sim, state.p, base0); S = M.setup(data, state.p)
-    stage.onpick = i => { if (view === 'assets') { state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0; return } if (view === 'map') pickDistrict(i === state.sel ? -1 : i); else if (view === 'portfolio' && i >= 0) { const near = data.byLad[i]; if (near.length) pickAsset(near.sort((a, b) => sim.aal[b] - sim.aal[a])[0]) } }
-    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}</b><span>${view === 'map' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : view === 'stress' ? `Modelled loss: ${gbp(values[i])}` : view === 'assets' ? 'Click for the real assets here' : `${data.byLad[i].length} sample buildings. Click for the riskiest`}</span>`, e.clientX, e.clientY) }
+    stage.onpick = (i, e) => { if (view === 'assets') { const k = assetAt(e); if (k >= 0) { state.aid = k; renderAssets(); $('right').scrollTop = 0; return } state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0; return } if (view === 'map') pickDistrict(i === state.sel ? -1 : i); else if (view === 'portfolio' && i >= 0) { const near = data.byLad[i]; if (near.length) pickAsset(near.sort((a, b) => sim.aal[b] - sim.aal[a])[0]) } }
+    stage.onhover = (i, e) => { if (view === 'assets' && AV) { const k = assetAt(e); $('gl').style.cursor = k >= 0 ? 'pointer' : ''; if (k >= 0) return showTip(AV.tip(k, S, S0), e.clientX, e.clientY) } if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}</b><span>${view === 'map' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : view === 'stress' ? `Modelled loss: ${gbp(values[i])}` : view === 'assets' ? (n => n ? `${n} asset${n === 1 ? '' : 's'} here. Click a dot for one, or the area to list them` : 'No assets of this kind here')(AV?.count(i, state.acls) ?? 0) : `${data.byLad[i].length} sample buildings. Click for the riskiest`}</span>`, e.clientX, e.clientY) }
     $('load').hidden = true; addEventListener('hashchange', route); route()
   } catch (e) { console.error(e); $('load').textContent = `The map could not start: ${e.message}. Reload to try again.` }
 }

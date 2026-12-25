@@ -204,3 +204,6 @@ button.link{background:none;border:0;padding:0;color:inherit;text-align:left;cur
 @media(max-width:520px){.key{max-width:none}#cam button{height:44px}.time{gap:10px;padding:10px}select{min-height:44px}.regions a{padding:5px 9px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(forced-colors:active){.pairs i,.bars i{forced-color-adjust:none}.big,.brand b{color:CanvasText;background:none}}
+.here{margin-top:14px;background:linear-gradient(160deg,rgba(86,216,255,.10),rgba(86,216,255,.03));border:1px solid rgba(86,216,255,.35);border-radius:var(--r);padding:12px 14px;box-shadow:var(--glow)}
+.herehead{display:flex;align-items:center;justify-content:space-between;gap:10px}.herehead h3{margin:0;color:var(--ink);font-size:12px}.herehead .act{min-height:30px;padding:4px 10px;font-size:12px;white-space:nowrap;flex:none}
+.here table{margin-top:8px}.here td{padding-block:6px}.here .link b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;font-size:10px;font-weight:700;margin-right:6px;vertical-align:-3px}
