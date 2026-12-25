@@ -218,13 +218,14 @@ function makeAV(A) {
     registerNote: 'Real assets, each at its own location: building footprints sampled from Overture Maps (OpenStreetMap, Microsoft, Google) and valued at floor area × GEM rebuild cost for the state and use; hospitals, schools and stations from Overture places; airports from OurAirports, valued from the built volume inside the Overture airport outline (WSF 3D); ports from Natural Earth; power plants of 5 MW and more from the WRI Global Power Plant Database, valued at capacity × replacement cost per kW; a flood reaches only part of it (a dam passes floods). Buildings are a random sample, the others close to complete.',
   })
 }
+const assetAt = e => { if (!AV || !e) return -1; const vis = AV.visible({ cls: state.acls }); return stage.nearPoint(e, k => vis[k]) }
 function renderAssets() {
   if (!AV) return
   stage.paint(d.name.map(() => '#1a2740')); stage.imagery(''); stage.columns(null, 1); stage.track(null); stage.rivers.visible = state.layers.rivers; stage.storms.visible = false; stage.select(state.adist)
   const vis = AV.visible({ cls: state.acls }), col = AV.colors(S, S0); stage.sensors(AV.points, col.map((c, k) => vis[k] ? c : '#1a2740'), 6)
   if (state.aid === -2 && AV.hasEstimate()) $('right').innerHTML = AV.estimateCard(S, S0)
   else if (state.aid >= 0) { $('right').innerHTML = AV.card(state.aid, S, S0); AV.drawCurve($('acurve'), state.aid, S, S0) } else $('right').innerHTML = AV.summary({ cls: state.acls, district: state.adist }, S, S0)
-  $('foot').innerHTML = `<div class="key"><b>Asset rating: expected yearly flood loss as a share of value</b><div>${GRADE_C.map(c => `<i style="background:${c}"></i>`).join('')}</div><div>${K.GRADES.map((g, k) => `<span>${g} ${k ? `≥${ACUTS[k - 1]}%` : `<${ACUTS[0]}%`}</span>`).join('')}</div><small>Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a district to list them</small></div>`
+  $('foot').innerHTML = `<div class="key"><b>Asset rating: expected yearly flood loss as a share of value</b><div>${GRADE_C.map(c => `<i style="background:${c}"></i>`).join('')}</div><div>${K.GRADES.map((g, k) => `<span>${g} ${k ? `≥${ACUTS[k - 1]}%` : `<${ACUTS[0]}%`}</span>`).join('')}</div><small>Each dot is one real asset; dim dots stay dry up to 1 in 1,000 years. Click a dot for one asset, or an area to list them</small></div>`
 }
 function pickReal(k, fly) { state.aid = k; if (k >= 0 && fly) stage.fly(AV.rows[k][3], AV.rows[k][4], 3); renderAssets(); $('right').scrollTop = 0 }
 
@@ -252,8 +253,8 @@ async function start(saved) {
     say('Building the terrain'); stage = new Stage($('gl'), $('labels'), base); await stage.loadIndia(d, rivers, storms)
     for (const c of cities) stage.cityLabel(c, () => { state.city = c.n; state.source = c.kind === 'river' ? 'rain' : 'both'; location.hash = 'cities' })
     say('Simulating 4,000 years of weather'); base0 = await run(M.TODAY); sim = await run({ ...state.p }); fin0 = M.finance(base0, M.TODAY, base0); fin = M.finance(sim, state.p, base0); S0 = M.setup(data, M.TODAY); S = M.setup(data, state.p); AV = makeAV(assets); busy = false
-    stage.onpick = i => { if (view === 'assets') { state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0 } else if (view === 'india') pickDistrict(i === state.sel ? -1 : i) }
-    stage.onhover = (i, e) => { if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}, ${esc(d.state[i])}</b><span>${view === 'assets' ? 'Click for the real assets here' : view === 'india' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : `Modelled loss: ${inr(values[i])}`}</span>`, e.clientX, e.clientY) }
+    stage.onpick = (i, e) => { if (view === 'assets') { const k = assetAt(e); if (k >= 0) { state.aid = k; renderAssets(); $('right').scrollTop = 0; return } state.adist = i; state.aid = -1; stage.select(i); renderAssets(); $('right').scrollTop = 0 } else if (view === 'india') pickDistrict(i === state.sel ? -1 : i) }
+    stage.onhover = (i, e) => { if (view === 'assets' && AV) { const k = assetAt(e); $('gl').style.cursor = k >= 0 ? 'pointer' : ''; if (k >= 0) return showTip(AV.tip(k, S, S0), e.clientX, e.clientY) } if (i < 0 || view === 'cities') return hideTip(); showTip(`<b>${esc(d.name[i])}, ${esc(d.state[i])}</b><span>${view === 'assets' ? (n => n ? `${n} asset${n === 1 ? '' : 's'} here. Click a dot for one, or the area to list them` : 'No assets of this kind here')(AV?.count(i, state.acls) ?? 0) : view === 'india' ? `${esc(METRICS[state.metric][0])}: ${METRICS[state.metric][2](values[i])}` : `Modelled loss: ${inr(values[i])}`}</span>`, e.clientX, e.clientY) }
     $('load').hidden = true; addEventListener('hashchange', route); route()
   } catch (e) { console.error(e); $('load').textContent = `The map could not start: ${e.message}. Reload to try again.` }
 }

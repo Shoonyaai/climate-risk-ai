@@ -27,7 +27,7 @@ export class Stage {
     new ResizeObserver(() => this.size()).observe(host); this.size()
     const el = this.r.domElement; let down
     el.addEventListener('pointermove', e => { if (!e.buttons) this.onhover?.(this.pick(e), e) }); el.addEventListener('pointerleave', () => this.onhover?.(-1))
-    el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] }); el.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) this.onpick?.(this.pick(e)) })
+    el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY] }); el.addEventListener('pointerup', e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) this.onpick?.(this.pick(e), e) })
     let last = performance.now(); const loop = t => { requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t; for (const f of this.tickers) f(dt); this.on.controls.update(); if (this.dirty) { this.dirty = false; this.r.render(this.on.scene, this.on.cam); this.place() } }
     requestAnimationFrame(loop)
   }
@@ -89,6 +89,17 @@ void main(){ float i=id(vUv), s=texture2D(shade,vUv).r*1.35; vec3 c;
     if (!this.storm) return null
     const X = this.X, Z = this.Z, P = this.points; let k = P.findIndex(p => p[3] >= day); if (k < 0) k = P.length - 1; const a = P[Math.max(0, k - 1)], b = P[k], f = b[3] > a[3] ? Math.min(1, Math.max(0, (day - a[3]) / (b[3] - a[3]))) : 1, q = [0, 1, 2].map(i => a[i] + f * (b[i] - a[i]))
     this.eye.position.set(X(q[0]), 0, Z(q[1])); const s = .35 + q[2] / 130; this.eye.scale.set(s, 1, s); this.eye.rotation.y += dt * 1.6; this.eye.visible = day >= P[0][3] && day <= P.at(-1)[3] + .2; this.dirty = true; return q[2]
+  }
+  // Nearest asset dot to the pointer on screen, within max pixels; ok(k) says which dots count.
+  nearPoint(e, ok = () => true, max = 10) {
+    const p = this.pts; if (!e || !p?.visible || this.on !== this.india) return -1
+    const r = this.r.domElement.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, a = p.geometry.attributes.position, v = this.v3 ??= new THREE.Vector3(), cam = this.india.cam
+    let best = -1, bd = max * max
+    for (let k = 0; k < a.count; k++) {
+      if (!ok(k)) continue; v.fromBufferAttribute(a, k).applyMatrix4(p.matrixWorld).project(cam); if (v.z > 1) continue
+      const dx = (v.x + 1) / 2 * r.width - x, dy = (1 - v.y) / 2 * r.height - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = k }
+    }
+    return best
   }
   pick(e) { // march the pointer ray over the height field; much cheaper than testing 770 thousand triangles
     if (this.on !== this.india || !this.ids) return -1
