@@ -1,0 +1,41 @@
+country,start,end,place,km2,points,map,hit100
+in,2023-05-17,2023-10-09,Patiala,8567.0,465.0,Aqueduct,0.269
+in,2021-05-31,2021-11-06,Darbhanga,8350.0,437.0,Aqueduct,0.533
+in,2024-05-29,2024-10-30,Barddhaman,8092.0,400.0,Aqueduct,0.265
+in,2024-07-03,2024-10-11,Siddharth Nagar,5290.0,270.0,Aqueduct,0.281
+in,2024-06-23,2024-10-21,Pashchim Champaran,4380.0,224.0,Aqueduct,0.478
+in,2024-05-29,2024-10-21,Katihar,4127.0,226.0,Aqueduct,0.381
+in,2022-06-16,2022-08-10,Jind,4120.0,212.0,Aqueduct,0.156
+in,2021-06-17,2021-10-28,Siddharth Nagar,3928.0,188.0,Aqueduct,0.367
+in,2022-04-24,2022-08-05,Barpeta,3694.0,216.0,Aqueduct,0.236
+in,2021-05-29,2021-12-09,Pashchim Medinipur,3495.0,158.0,Aqueduct,0.392
+ca,2021-06-02,2021-07-20,"Nord-du-Québec, QC",5346.0,2695.0,Aqueduct,0.131
+ca,2021-06-02,2021-06-28,"Nord-du-Québec, QC",1516.0,778.0,Aqueduct,0.179
+ca,2021-06-02,2021-06-28,"Nord-du-Québec, QC",812.0,393.0,Aqueduct,0.066
+ca,2021-06-03,2021-09-24,"Division No. 5 (Killarney - Turtle Mountain), MB",482.0,208.0,Aqueduct,0.053
+ca,2021-06-03,2021-06-15,"Division No. 7 (Brandon), MB",467.0,259.0,Aqueduct,0.008
+ca,2022-06-05,2022-07-21,"Division No. 16 (Wood Buffalo), AB",381.0,190.0,Aqueduct,0.684
+ca,2021-06-04,2021-06-18,"Nord-du-Québec, QC",352.0,183.0,Aqueduct,0.158
+ca,2022-06-03,2022-07-21,"Division No. 17 (Mackenzie County), AB",246.0,130.0,Aqueduct,0.992
+ca,2021-06-06,2021-08-24,"Division No. 12 (Battleford), SK",242.0,128.0,Aqueduct,0.086
+ca,2023-06-30,2023-07-12,"Division No. 10 (Happy Valley-Goose Bay), NL",225.0,118.0,Aqueduct,0.0
+us,2024-04-03,2024-04-27,"Leflore County, MS",2565.0,433.0,FEMA,0.471
+us,2023-01-20,2023-05-08,"Harney County, OR",1617.0,308.0,FEMA,0.114
+us,2024-02-06,2024-03-08,"Colusa County, CA",1303.0,205.0,FEMA,0.688
+us,2024-11-20,2024-12-26,"Sutter County, CA",1089.0,187.0,FEMA,0.567
+us,2022-01-02,2022-03-10,"Gallatin County, IL",1072.0,194.0,FEMA,0.784
+us,2021-03-16,2021-03-21,"Keya Paha County, NE",962.0,165.0,FEMA,0.012
+us,2023-01-01,2023-06-18,"Sutter County, CA",938.0,133.0,FEMA,0.812
+us,2021-03-16,2021-05-15,"Holt County, NE",857.0,162.0,FEMA,0.0
+us,2024-03-03,2024-05-24,"York County, NE",779.0,140.0,FEMA,0.193
+us,2022-08-06,2022-10-05,"Washington County, CO",743.0,127.0,FEMA,0.008
+uk,2023-04-18,2023-06-26,South Holland,535.0,1455.0,Aqueduct,0.438
+uk,2021-01-01,2021-03-04,"Herefordshire, County of",303.0,766.0,Aqueduct,0.445
+uk,2023-12-31,2024-03-04,Somerset,295.0,741.0,Aqueduct,0.475
+uk,2021-04-23,2021-06-22,King's Lynn and West Norfolk,191.0,510.0,Aqueduct,0.378
+uk,2024-11-26,2024-12-10,Somerset,178.0,417.0,Aqueduct,0.468
+uk,2022-12-16,2023-01-29,Somerset,172.0,438.0,Aqueduct,0.566
+uk,2021-01-01,2021-02-26,Shropshire,165.0,427.0,Aqueduct,0.518
+uk,2023-12-31,2024-02-24,North Yorkshire,160.0,409.0,Aqueduct,0.548
+uk,2024-04-09,2024-06-30,Breckland,158.0,423.0,Aqueduct,0.225
+uk,2023-04-18,2023-06-26,West Northamptonshire,151.0,399.0,Aqueduct,0.025

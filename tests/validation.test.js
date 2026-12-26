@@ -42,3 +42,15 @@ test('replay rain is close to the rain gauges in the big, long floods', { skip: 
   assert.ok(med >= .7 && med <= 1.1, `median model/gauge ${med.toFixed(2)}`)
   for (const id of ['rain_kerala18', 'rain_harvey17', 'rain_desmond15']) assert.ok(get(id).ratio >= .7, `${get(id).metric}: x${get(id).ratio.toFixed(2)} of the gauges`)
 })
+test("the model's rain climate is close to 27 years of satellite rain", { skip: !has || !fs.existsSync(new URL('../data/validation/rain_hist.csv', import.meta.url)) }, () => {
+  for (const cc of ['in', 'uk', 'us', 'ca']) {
+    const mean = checks.find(c => c.id === `clim_${cc}_mean`); if (!mean) continue
+    assert.ok(mean.model / mean.official > .75 && mean.model / mean.official < 1.33, `${cc} average year x${(mean.model / mean.official).toFixed(2)} of the satellite`)
+    assert.ok(get(`clim_${cc}_rank`).rho >= .4, `${cc} wettest districts rank rho ${get(`clim_${cc}_rank`).rho.toFixed(2)}`)
+  }
+})
+test('flood zones catch more of the ground Copernicus saw flooded than of the land at large', { skip: !has || !fs.existsSync(new URL('../data/validation/gfm_floods.csv', import.meta.url)) }, () => {
+  const g = checks.filter(c => c.level === 'gfm'); assert.ok(g.length >= 4, `only ${g.length} Copernicus checks`)
+  for (const c of g) assert.ok(c.auc > .5 && c.lift > 1.5, `${c.id}: AUC ${c.auc}, lift ${c.lift}`)
+  assert.ok(get('gfm_in_aqueduct').auc >= .6 && get('gfm_us_fema').auc >= .6, 'India Aqueduct and US FEMA well above chance')
+})

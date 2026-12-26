@@ -69,6 +69,32 @@ token in `EARTH_DATA_TOKEN` (environment or `.env`, which git ignores; tokens la
 country on NASA's server and cached in `data/raw/validation/rain/`; results go to `data/validation/sat_rain.csv` and
 `sat_rain_places.csv`. The gauges are the referee: IMERG reads high against them in Britain's winter storms.
 
+### Rain climate: 27 years of satellite rain
+
+`pipeline/sat_rain_hist.py` downloads daily IMERG Final rain averaged over every district, 1998–2024, into
+`data/raw/validation/rain/hist/<cc>_<year>.npy` (tenths of a mm, days × districts; it resumes where it stopped). Go
+gently: NASA's server refused us for an hour after 24 parallel streams, and one stream of 4 threads (`--threads 4`)
+takes about 7 minutes a year. `pipeline/rain_compare.py` rebuilds each district's NASA POWER series exactly as the
+builds do and compares the two records (average year, 1-in-10 and 1-in-100 1- and 5-day rain from L-moment GEV fits)
+into `data/validation/rain_hist.csv`; the validator shows the medians and how alike the wettest districts rank.
+
+`pipeline/rain_replays.py` is an experiment, not applied: it rewrites each replay since 1998 to take its rarity from
+IMERG's record (`--weight 1`) or a blend. Against recorded losses it helped 5 of 14 floods and hurt 6
+(`data/validation/rain_replay_test.csv`): IMERG reads hurricane peaks low and disagrees with the reanalysis on where
+the worst-hit districts were, so the replays keep NASA POWER. Restore the replays with git after trying it.
+
+### Copernicus check: every flood seen from space, 2021–2024
+
+`pipeline/gfm_floods.py` lists every Copernicus Global Flood Monitoring Sentinel-1 image with more than 100,000 flooded
+pixels over each country (EODC's open STAC, no account), reads each flood extent at 160 m into
+`data/raw/validation/gfm/`, then samples flooded and random land points and asks the flood maps how often they flood
+(Aqueduct everywhere, FEMA in the US, the Environment Agency in England, about 17 requests a minute). A flooded cell
+counts only after a wet spell in its district (10-day rain at least 0.6 of the median yearly wettest 10 days), as radar
+mistakes dry spring fields for water; Canada keeps June to October only, as wet snow and thaw read as water. Results go
+to `data/validation/gfm_floods.csv` and the largest episodes to `gfm_episodes.csv`. Run
+`.venv/bin/python pipeline/gfm_floods.py [uk in us ca] [--step catalogue|read|score]`. Attribution, required: "Generated
+using Copernicus Emergency Management Service information (2021–2024)".
+
 ## Internal raw-data page
 
 `/internal` (internal.html, src/internal) browses, previews and queries the raw files in
