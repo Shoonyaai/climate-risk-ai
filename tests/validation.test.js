@@ -54,6 +54,10 @@ test('flood zones catch more of the ground Copernicus saw flooded than of the la
   for (const c of g) assert.ok(c.auc > .5 && c.lift > 1.5, `${c.id}: AUC ${c.auc}, lift ${c.lift}`)
   assert.ok(get('gfm_in_aqueduct').auc >= .6 && get('gfm_us_fema').auc >= .6, 'India Aqueduct and US FEMA well above chance')
 })
+test('GLO-30 finds flooded ground better than the elevation it replaced', { skip: !has || !fs.existsSync(new URL('../data/validation/dem_compare.csv', import.meta.url)) }, () => {
+  const g = checks.filter(c => c.level === 'dem'); assert.ok(g.length >= 2, `only ${g.length} elevation checks`)
+  for (const c of g) assert.ok(c.auc > c.old && c.auc > .65 && c.better > c.n / 2, `${c.id}: ${c.auc.toFixed(3)} against ${c.old.toFixed(3)}, better in ${c.better} of ${c.n}`)
+})
 test('the wettest places match the official 1-in-100-year rain', { skip: !has || !fs.existsSync(new URL('../data/validation/idf_official.csv', import.meta.url)) }, () => {
   const g = checks.filter(c => c.level === 'idf'); assert.ok(g.length >= 8, `only ${g.length} official rain checks`)
   for (const c of g.filter(c => c.kind === 'rank')) assert.ok(c.rho >= .45, `${c.id}: rho ${c.rho.toFixed(2)}`)
