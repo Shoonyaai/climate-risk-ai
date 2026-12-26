@@ -28,10 +28,12 @@ test('loss rises with warming and falls with defences', () => {
   const def = M.mean(M.simulate(data, { ...TODAY, defences: 100 }, { years: 800 }).yE); assert.ok(def < eal, 'stronger defences cut loss')
 })
 test('replayed storms hit where they happened', () => {
-  for (const [id, st] of [['harvey17', 'TX'], ['louisiana16', 'LA'], ['helene24', 'NC']]) {
+  for (const [id, st] of [['harvey17', 'TX'], ['louisiana16', 'LA'], ['helene24', 'FL']]) {   // Helene: Tampa Bay's storm tide, as the claims record
     const e = events.find(x => x.id === id), r = M.stress(data, TODAY, e, 0), top = d.name.map((_, i) => i).sort((a, b) => r.loss[b] - r.loss[a])[0]
     assert.ok(r.gross > 0, `${id} loss`); assert.equal(d.state[top], st, `${id} worst county ${d.name[top]}`)
   }
+  const h = M.stress(data, TODAY, events.find(x => x.id === 'helene24'), 0), nc = d.name.map((_, i) => i).filter(i => d.state[i] === 'NC').sort((a, b) => h.loss[b] - h.loss[a])[0]
+  assert.equal(d.name[nc], 'Buncombe County, NC', `Helene's worst North Carolina county ${d.name[nc]}`)   // the river floods round Asheville
 })
 test('asset register: FEMA or Aqueduct curves that never fall as floods get rarer', { skip: !fs.existsSync(new URL('../public/data/us/assets.json', import.meta.url)) }, () => {
   const A = read('assets'); assert.ok(A.a.length > 3000)

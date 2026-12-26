@@ -222,6 +222,7 @@ export function stress(data, p, ev, sev = 0, day = Infinity) {
     let top = -9; for (let i = 0; i < N; i++) top = Math.max(top, zf(0, i, ev.eq.length - 1))
     const shift = sev ? probit(1 - 1 / sev) - top : 0
     for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const pa = cdf(z[k][i] + shift); if (!k) rp[i] = 1 / (1 - pa); add(i, k, pa) }
+    if (!sev) for (const [i, t, r] of ev.tide || []) if (t <= last) add(i, 2, 1 - 1 / r)   // as recorded: the storm tide the gauges recorded (US hurricanes), from the day it peaked
   }
   for (let i = 0; i < N; i++) { out.econ += loss[i]; out.gross += claims[i]; out.worst = Math.max(out.worst, rp[i]) }
   return out
