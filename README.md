@@ -133,19 +133,35 @@ by county, into `data/validation/us_event_county.csv`:
 
 The replay's county losses are ranked against both (Spearman, counties with any record):
 
-| Replay | FEMA inspected damage | NFIP claims | rain only, before storm tide |
+| Replay | FEMA inspected damage | NFIP claims | rain only (before river crests and storm tide) |
 |---|---|---|---|
-| Louisiana 2016 | 0.57 | 0.64 | same |
-| Harvey 2017 | 0.60 | 0.63 | 0.54, 0.55 |
-| Florence 2018 | 0.23 | 0.41 | 0.14, 0.32 |
+| Louisiana 2016 | 0.66 | 0.68 | 0.57, 0.64 |
+| Harvey 2017 | 0.60 | 0.64 | 0.54, 0.55 |
+| Florence 2018 | 0.24 | 0.42 | 0.14, 0.32 |
+| Midwest 2019 | 0.51 | 0.48 | not ranked (almost no loss) |
 | Helene 2024 | 0.30 | 0.63 | 0.07, 0.38 |
-| 1993 | - | -0.01 | same |
+| 1993 | - | 0.23 | -0.01 |
 
-The rain-only replays missed the storm surge behind most of Florence's and Helene's claims, so the hurricane replays now
-carry the storm tide the gauges recorded (below). What is left: Florence's surge up the Neuse and round Pamlico Sound,
-where no NOAA gauge recorded the storm; wind damage in FEMA's Helene figures inland; and 1993, when St. Louis flooded from
-rain far upstream while each county is judged by its own rain. Midwest 2019 (snowmelt on frozen ground, levee breaches)
-is not ranked: the replay gives it almost no loss. OpenFEMA is public US government data; not endorsed by FEMA.
+The rain-only replays missed floods made by rain far upstream (St. Louis in 1993, the Missouri in 2019) and the storm
+surge behind most of Florence's and Helene's claims, so the replays now carry the river crests USGS gauges recorded and,
+in hurricanes, the storm tide NOAA's gauges recorded (below). What is left: Florence's surge up the Neuse and round
+Pamlico Sound, where no NOAA gauge recorded the storm; wind damage in FEMA's Helene figures inland; and in 1993 heavy local
+rain that gives suburbs of Kansas City and Des Moines far more loss than their claims (Clay County, MO: $1.6 bn against
+$5 m). OpenFEMA is public US government data; not endorsed by FEMA.
+
+### River crests in the replays
+
+`pipeline/replay_flow.py` takes USGS stream gauges with annual peak records in each flood's states, draining 500 sq mi or
+more, and each one's annual peak flows (one request per state; dam-break peaks left out; cached in `data/raw/us/flow/`).
+A GEV fitted by L-moments to 20 years or more gives its flood-frequency curve. The flood's crest is that water year's
+annual peak if it fell from the replay's first day to 20 days after its last (45 days for basins over 50,000 sq mi; a
+longer window caught Edisto River crests from a November storm in Helene's). Each county takes the rarest crest among
+gauges inside it, and on main-stem rivers (10,000 sq mi or more, which form county borders) among gauges within 40 km of
+its centre: the Mississippi at St. Louis gauge sits in St. Louis City, but St. Louis and St. Charles counties flooded.
+The replay's river flooding is the rarer of local 5-day rain and river crest, from the day of the crest (`flow` in
+`replays.json`), only as recorded: the scaled severities stay rain-only. Loss to buildings: 1993 $5.9 bn to $10.3 bn,
+Louisiana 2016 $2.6 bn to $8.3 bn (from rough to agrees), Midwest 2019 $2 m to $2.4 bn (from too low to agrees).
+USGS water data are public domain.
 
 ### Storm tide in the hurricane replays
 

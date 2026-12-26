@@ -221,7 +221,8 @@ export function stress(data, p, ev, sev = 0, day = Infinity) {
     const z = [0, 1].map(k => Float64Array.from({ length: N }, (_, i) => zf(k, i, last)))
     let top = -9; for (let i = 0; i < N; i++) top = Math.max(top, zf(0, i, ev.eq.length - 1))
     const shift = sev ? probit(1 - 1 / sev) - top : 0
-    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const pa = cdf(z[k][i] + shift); if (!k) rp[i] = 1 / (1 - pa); add(i, k, pa) }
+    const flow = new Float64Array(N); if (!sev) for (const [i, t, r] of ev.flow || []) if (t <= last) flow[i] = 1 - 1 / r   // as recorded: river crests at USGS gauges (US), from the day they crested
+    for (let i = 0; i < N; i++) for (let k = 0; k < 2; k++) { const pa = k ? cdf(z[k][i] + shift) : Math.max(cdf(z[k][i] + shift), flow[i]); if (!k) rp[i] = 1 / (1 - pa); add(i, k, pa) }
     if (!sev) for (const [i, t, r] of ev.tide || []) if (t <= last) add(i, 2, 1 - 1 / r)   // as recorded: the storm tide the gauges recorded (US hurricanes), from the day it peaked
   }
   for (let i = 0; i < N; i++) { out.econ += loss[i]; out.gross += claims[i]; out.worst = Math.max(out.worst, rp[i]) }
