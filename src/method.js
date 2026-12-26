@@ -13,6 +13,7 @@ const SRC = [
   ['Checks: water seen during past floods, 2015–2021', 'Contains modified Copernicus Sentinel data, processed by ESA; Sentinel-1 radar (terrain-corrected) through Microsoft Planetary Computer', 'https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc'],
   ['Checks: every flood mapped from space, 2021–2024', 'Generated using Copernicus Emergency Management Service information (2021–2024): Global Flood Monitoring, through EODC', 'https://global-flood.emergency.copernicus.eu/'],
   ['Checks: satellite rain, daily, 1998–2024, averaged over each district', 'NASA GPM IMERG Final Run V07, through NASA GES DISC (free Earthdata account)', 'https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary'],
+  ['Checks: official 1-in-100-year rain, by district (summary only)', 'India Meteorological Department, 0.25° daily gridded rainfall, 1981–2024 (Pai et al. 2014, Mausam 65); used for an internal comparison, the data itself is not reproduced', 'https://imdpune.gov.in/cmpg/Griddata/Rainfall_25_NetCDF.html'],
   ['Checks: rain gauges during past floods', 'GHCN-Daily, NOAA (public domain), through NOAA\'s open data service', 'https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily'],
   ['Population, housing and farm workers, 640 districts', 'Census of India 2011', 'https://censusindia.gov.in/'],
   ['District boundaries', 'DataMeet', 'https://github.com/datameet/maps'],

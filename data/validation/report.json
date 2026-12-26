@@ -475,6 +475,32 @@
    "verdict": "good"
   },
   {
+   "country": "in",
+   "level": "idf",
+   "id": "idf_in_r5_100",
+   "metric": "1-in-100-year 5-day rain, median of 636 districts",
+   "model": 309.8,
+   "official": 403.8,
+   "unit": "mm",
+   "source": "India Meteorological Department, 0.25° daily gridded rainfall (Pai et al. 2014), averaged over each district and fitted as the model is; internal check, only this summary is published",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.80 of the official figure (median); both are fixed days over an area, so no adjustment",
+   "ratio": 0.7672114908370481,
+   "verdict": "agrees"
+  },
+  {
+   "country": "in",
+   "level": "idf",
+   "id": "idf_in_rank",
+   "kind": "rank",
+   "metric": "Wettest districts: 1-in-100-year 5-day rain, ranked against the official figures",
+   "rho": 0.6957957726460561,
+   "n": 636,
+   "source": "India Meteorological Department, 0.25° daily gridded rainfall (Pai et al. 2014), averaged over each district and fitted as the model is; internal check, only this summary is published",
+   "verdict": "good"
+  },
+  {
    "country": "uk",
    "level": "district",
    "id": "uk_eng_p1_total",
@@ -906,6 +932,47 @@
    "n": 361,
    "source": "NASA GPM IMERG Final V07, 1998-2024, averaged over each of the districts; the model: NASA POWER, same years",
    "verdict": "fair"
+  },
+  {
+   "country": "uk",
+   "level": "idf",
+   "id": "idf_uk_r5_100",
+   "metric": "1-in-100-year 5-day rain, median of 361 districts",
+   "model": 89.7,
+   "official": 113.6,
+   "unit": "mm",
+   "source": "Met Office HadUK-Grid v1.3.2, 5 km daily rainfall from the UK gauge network, through CEDA (Open Government Licence), averaged over each district and fitted as the model is",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.80 of the official figure (median); both are fixed days over an area, so no adjustment",
+   "ratio": 0.7896126760563381,
+   "verdict": "agrees"
+  },
+  {
+   "country": "uk",
+   "level": "idf",
+   "id": "idf_uk_r1_100",
+   "metric": "1-in-100-year 1-day rain, median of 361 districts",
+   "model": 48,
+   "official": 64.7,
+   "unit": "mm",
+   "source": "Met Office HadUK-Grid v1.3.2, 5 km daily rainfall from the UK gauge network, through CEDA (Open Government Licence), averaged over each district and fitted as the model is",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.73 of the official figure (median); both are fixed days over an area, so no adjustment",
+   "ratio": 0.7418856259659968,
+   "verdict": "rough"
+  },
+  {
+   "country": "uk",
+   "level": "idf",
+   "id": "idf_uk_rank",
+   "kind": "rank",
+   "metric": "Wettest districts: 1-in-100-year 5-day rain, ranked against the official figures",
+   "rho": 0.6492864993573684,
+   "n": 361,
+   "source": "Met Office HadUK-Grid v1.3.2, 5 km daily rainfall from the UK gauge network, through CEDA (Open Government Licence), averaged over each district and fitted as the model is",
+   "verdict": "good"
   },
   {
    "country": "us",
@@ -1460,6 +1527,47 @@
    "verdict": "good"
   },
   {
+   "country": "us",
+   "level": "idf",
+   "id": "idf_us_r5_100",
+   "metric": "1-in-100-year 5-day rain, median of 3,038 counties",
+   "model": 182.7,
+   "official": 228.9,
+   "unit": "mm",
+   "source": "NOAA Atlas 14 (NWS Hydrometeorological Design Studies Center), annual maximum series, averaged over each county; Washington and Oregon have no Atlas 14 volume",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.81 of the official figure (median); official point figures scaled to fixed days (÷1.13 for a day, ÷1.02 for 5) and to a ~50 km cell (×0.88, ×0.95)",
+   "ratio": 0.7981651376146788,
+   "verdict": "agrees"
+  },
+  {
+   "country": "us",
+   "level": "idf",
+   "id": "idf_us_r1_100",
+   "metric": "1-in-100-year 1-day rain, median of 3,038 counties",
+   "model": 101.4,
+   "official": 145,
+   "unit": "mm",
+   "source": "NOAA Atlas 14 (NWS Hydrometeorological Design Studies Center), annual maximum series, averaged over each county; Washington and Oregon have no Atlas 14 volume",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.72 of the official figure (median); official point figures scaled to fixed days (÷1.13 for a day, ÷1.02 for 5) and to a ~50 km cell (×0.88, ×0.95)",
+   "ratio": 0.6993103448275862,
+   "verdict": "rough"
+  },
+  {
+   "country": "us",
+   "level": "idf",
+   "id": "idf_us_rank",
+   "kind": "rank",
+   "metric": "Wettest counties: 1-in-100-year 5-day rain, ranked against the official figures",
+   "rho": 0.9184516563674194,
+   "n": 3038,
+   "source": "NOAA Atlas 14 (NWS Hydrometeorological Design Studies Center), annual maximum series, averaged over each county; Washington and Oregon have no Atlas 14 volume",
+   "verdict": "good"
+  },
+  {
    "country": "ca",
    "level": "national",
    "id": "ca_res_aal",
@@ -1901,14 +2009,55 @@
    "n": 283,
    "source": "NASA GPM IMERG Final V07, 1998-2024, averaged over each of the census divisions; the model: NASA POWER, same years",
    "verdict": "fair"
+  },
+  {
+   "country": "ca",
+   "level": "idf",
+   "id": "idf_ca_r5_100",
+   "metric": "1-in-100-year 5-day rain, median of 282 census divisions",
+   "model": 112.9,
+   "official": 134.7,
+   "unit": "mm",
+   "source": "Environment and Climate Change Canada, 1- to 30-day rainfall frequency (2025 release, stations with 15 years or more), Open Government Licence - Canada",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.83 of the official figure (median); official point figures scaled to fixed days (÷1.13 for a day, ÷1.02 for 5) and to a ~50 km cell (×0.88, ×0.95)",
+   "ratio": 0.8381588715664441,
+   "verdict": "agrees"
+  },
+  {
+   "country": "ca",
+   "level": "idf",
+   "id": "idf_ca_r1_100",
+   "metric": "1-in-100-year 1-day rain, median of 282 census divisions",
+   "model": 68.5,
+   "official": 86.3,
+   "unit": "mm",
+   "source": "Environment and Climate Change Canada, 1- to 30-day rainfall frequency (2025 release, stations with 15 years or more), Open Government Licence - Canada",
+   "tight": 1.3333333333333333,
+   "loose": 2,
+   "note": "one by one the model has ×0.80 of the official figure (median); official point figures scaled to fixed days (÷1.13 for a day, ÷1.02 for 5) and to a ~50 km cell (×0.88, ×0.95)",
+   "ratio": 0.7937427578215528,
+   "verdict": "agrees"
+  },
+  {
+   "country": "ca",
+   "level": "idf",
+   "id": "idf_ca_rank",
+   "kind": "rank",
+   "metric": "Wettest census divisions: 1-in-100-year 5-day rain, ranked against the official figures",
+   "rho": 0.5351485054057973,
+   "n": 282,
+   "source": "Environment and Climate Change Canada, 1- to 30-day rainfall frequency (2025 release, stations with 15 years or more), Open Government Licence - Canada",
+   "verdict": "fair"
   }
  ],
  "tally": {
-  "agrees": 59,
-  "fair": 6,
+  "agrees": 64,
+  "fair": 7,
   "too low": 14,
-  "rough": 13,
+  "rough": 15,
   "poor": 6,
-  "good": 11
+  "good": 14
  }
 }

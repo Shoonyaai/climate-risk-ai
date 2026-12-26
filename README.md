@@ -83,6 +83,22 @@ IMERG's record (`--weight 1`) or a blend. Against recorded losses it helped 5 of
 (`data/validation/rain_replay_test.csv`): IMERG reads hurricane peaks low and disagrees with the reanalysis on where
 the worst-hit districts were, so the replays keep NASA POWER. Restore the replays with git after trying it.
 
+### Official rain: the model's 1-in-100-year rain against national figures
+
+`pipeline/idf_official.py [us ca in uk]` sets each district's 1-in-100-year 1- and 5-day rain from the model's GEV fits
+(g1, g5; gF in India) against official figures, into `data/validation/idf_official.csv`:
+
+- US: NOAA Atlas 14 grids (public domain), averaged over each county; Washington and Oregon have no Atlas 14 volume.
+- Canada: ECCC 1- to 30-day rainfall frequency, stations with 15 years or more (Open Government Licence - Canada).
+- UK: Met Office HadUK-Grid 5 km daily rain (OGL), 1981-2024, fitted as the model is. `pipeline/haduk_rain.py` needs a
+  CEDA access token in `CEDA_TOKEN` (`.env`; website tokens last 3 days).
+- India: IMD 0.25° daily gridded rain, 1981-2024, fitted as the model is (`pipeline/imd_rain.py`; IMD's server drops
+  connections, so files are resumed). IMD's terms bar commercial reproduction: internal check, only the summary is published.
+
+Atlas 14 and ECCC give point rain in any 24 hours or n days, so they are scaled to fixed days (÷1.13, ÷1.02) and a ~50 km
+cell (×0.88, ×0.95) first. The model reads 15-30% low everywhere; as losses come from return periods against the model's
+own record, a uniform bias cancels, and the ranking of wet places is what matters.
+
 ### Copernicus check: every flood seen from space, 2021–2024
 
 `pipeline/gfm_floods.py` lists every Copernicus Global Flood Monitoring Sentinel-1 image with more than 100,000 flooded
