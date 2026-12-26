@@ -120,6 +120,32 @@ GLO-30 is free worldwide, commercial use included, crediting: produced using Cop
 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all
 rights reserved. Read from the AWS open-data bucket `copernicus-dem-30m`, no account needed.
 
+### Loss records: each US replay county by county
+
+`pipeline/loss_records.py` gathers, for each US replay, the FEMA disasters it caused (individual assistance declared:
+Louisiana 4277, Harvey 4332, Florence 4393-4394, Midwest 2019 4420-4421 and 4440, Helene 4827-4832 and 4851) and totals
+by county, into `data/validation/us_event_county.csv`:
+
+- FEMA Housing Assistance (OpenFEMA v2, owners and renters): registrations and FEMA-inspected damage to homes. Every home
+  that applied, insured or not, but wind counts too. Not kept for 1993.
+- NFIP claims with a date of loss during the flood (first day to 20 days on; Helene to 8 October, before Milton) in the
+  disasters' states: building and contents damage. Flood only, insured homes only.
+
+The replay's county losses are ranked against both (Spearman, counties with any record):
+
+| Replay | FEMA inspected damage | NFIP claims |
+|---|---|---|
+| Louisiana 2016 | 0.57 | 0.64 |
+| Harvey 2017 | 0.54 | 0.55 |
+| Florence 2018 | 0.14 | 0.32 |
+| Helene 2024 | 0.07 | 0.38 |
+| 1993 | - | -0.01 |
+
+The poor ones are gaps in the replays, not in the records. Florence's and Helene's largest claims were storm surge (the
+Neuse and Pamlico Sound; Tampa Bay), which the rain replays leave out. In 1993 St. Louis flooded from rain far upstream,
+while each county is judged by its own rain. Midwest 2019 (snowmelt on frozen ground, levee breaches) is not ranked: the
+replay gives it almost no loss. OpenFEMA is public US government data; not endorsed by FEMA.
+
 ### Copernicus check: every flood seen from space, 2021–2024
 
 `pipeline/gfm_floods.py` lists every Copernicus Global Flood Monitoring Sentinel-1 image with more than 100,000 flooded

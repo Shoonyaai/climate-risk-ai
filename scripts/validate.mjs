@@ -125,6 +125,28 @@ function us() {
     const hi = sum(ncei.filter(x => re.test(x.Name)).map(x => x.cost_musd_cpi))
     check({ country: 'us', level: 'event', id: `us_ev_${ev.id}`, kind: 'range', metric: `${ev.title} (${ev.year}): loss to buildings`, model: r.econ, low: lo, high: hi || lo * 5, official: Math.sqrt(lo * (hi || lo * 5)), unit: 'USD m', source: 'FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices', note: 'NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too' })
   }
+  // replays, county by county (pipeline/loss_records.py): where the model puts each flood's loss, ranked against FEMA's
+  // inspected damage to homes (every home that applied, insured or not, but wind counts too) and NFIP claims damage
+  // (flood only, insured homes only), over the counties with any record
+  if (fs.existsSync(new URL('us_event_county.csv', V))) {
+    const WHY = { flood93: 'the worst claims were along the Missouri and Mississippi near St. Louis, flooded by rain far upstream, while the replay judges each county by its own rain (1-in-4 years there)',
+      florence18: 'most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pender, Carteret), which the rain replay leaves out',
+      helene24: "most claims came from storm surge in Tampa Bay (Pinellas, Hillsborough), which the rain replay leaves out; it does put the most loss in Buncombe County (Asheville), where Helene's river floods were worst" }
+    const ec = csv('us_event_county.csv'), idx = new Map(d.code.map((c, i) => [c, i])), pc = x => `${Math.round(x * 100)}%`
+    for (const ev of replays) {
+      const t = ec.filter(x => x.event === ev.id); if (!t.length) continue
+      const r = U.stress(data, P, ev, 0), tot = sum(r.loss)
+      if (tot < 50) continue                // Midwest 2019: snowmelt on frozen ground and levee breaches, which the rain replay barely sees (the event check marks it)
+      const fp = x => String(x.fips).padStart(5, '0'), rec = new Set(t.filter(x => x.fvl > 0 || x.nfip_claims > 0).map(fp))
+      const inRec = sum(d.code.map((c, i) => rec.has(c) ? r.loss[i] : 0)) / tot
+      const pair = k => { const a = [], b = []; for (const x of t) { const i = idx.get(fp(x)); if (i !== undefined && x[k] > 0) { a.push(r.loss[i]); b.push(x[k]) } } return [a, b] }
+      for (const [k, what, src, note] of [['fvl', "FEMA's inspected damage to homes", 'FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations', 'every home that applied, insured or not; wind damage counts too'],
+                                          ['nfip_damage', 'NFIP flood claims damage', 'FEMA OpenFEMA NFIP claims, dates of loss during the flood', `flood only, insured homes only; ${pc(inRec)} of the modelled loss falls in counties with any record`]]) {
+        const [a, b] = pair(k); if (a.length < 8) continue
+        check({ country: 'us', level: 'event', id: `us_evc_${ev.id}_${k === 'fvl' ? 'fema' : 'nfip'}`, kind: 'rank', metric: `${ev.title} (${ev.year}): counties ranked by loss against ${what}`, rho: spearman(a, b), n: a.length, source: src, note: WHY[ev.id] ? `${note}. ${WHY[ev.id][0].toUpperCase()}${WHY[ev.id].slice(1)}` : note })
+      }
+    }
+  }
 }
 
 function ca() {
