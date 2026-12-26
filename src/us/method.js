@@ -20,6 +20,7 @@ const SRC = [
   ['Checks: every flood mapped from space, 2021–2024', 'Generated using Copernicus Emergency Management Service information (2021–2024): Global Flood Monitoring, through EODC', 'https://global-flood.emergency.copernicus.eu/'],
   ['Checks: satellite rain, daily, 1998–2024, averaged over each district', 'NASA GPM IMERG Final Run V07, through NASA GES DISC (free Earthdata account)', 'https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary'],
   ['Checks: official 1-in-100-year rain, by county', 'NOAA Atlas 14 precipitation frequency grids (public domain), NWS Hydrometeorological Design Studies Center', 'https://hdsc.nws.noaa.gov/pfds/'],
+  ['Checks: damage to homes by county in past floods', 'FEMA OpenFEMA Housing Assistance (owners and renters) and NFIP claims; this product uses the FEMA OpenFEMA API but is not endorsed by FEMA', 'https://www.fema.gov/about/openfema/data-sets'],
   ['Checks: rain gauges during past floods', 'GHCN-Daily, NOAA (public domain), through NOAA\'s open data service', 'https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily'],
   ['City buildings: real footprints and heights', 'Overture Maps (OpenStreetMap, Microsoft, Google; ODbL), release 2026-12-16', 'https://overturemaps.org/'],
   ['Building height where the map has none, about 90 m cells', 'World Settlement Footprint 3D, DLR (CC BY 4.0)', 'https://geoservice.dlr.de/web/maps/eoc:wsf3d'],

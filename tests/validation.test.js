@@ -54,6 +54,10 @@ test('flood zones catch more of the ground Copernicus saw flooded than of the la
   for (const c of g) assert.ok(c.auc > .5 && c.lift > 1.5, `${c.id}: AUC ${c.auc}, lift ${c.lift}`)
   assert.ok(get('gfm_in_aqueduct').auc >= .6 && get('gfm_us_fema').auc >= .6, 'India Aqueduct and US FEMA well above chance')
 })
+test('US replays put loss in the right counties for the rain-driven floods', { skip: !has || !fs.existsSync(new URL('../data/validation/us_event_county.csv', import.meta.url)) }, () => {
+  const g = checks.filter(c => c.id.startsWith('us_evc_')); assert.ok(g.length >= 8, `only ${g.length} county-by-county replay checks`)
+  for (const id of ['us_evc_louisiana16_fema', 'us_evc_louisiana16_nfip', 'us_evc_harvey17_fema', 'us_evc_harvey17_nfip']) assert.ok(get(id).rho >= .45, `${id}: rho ${get(id).rho.toFixed(2)}`)
+})
 test('GLO-30 finds flooded ground better than the elevation it replaced', { skip: !has || !fs.existsSync(new URL('../data/validation/dem_compare.csv', import.meta.url)) }, () => {
   const g = checks.filter(c => c.level === 'dem'); assert.ok(g.length >= 2, `only ${g.length} elevation checks`)
   for (const c of g) assert.ok(c.auc > c.old && c.auc > .65 && c.better > c.n / 2, `${c.id}: ${c.auc.toFixed(3)} against ${c.old.toFixed(3)}, better in ${c.better} of ${c.n}`)

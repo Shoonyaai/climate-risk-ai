@@ -1269,6 +1269,114 @@
   },
   {
    "country": "us",
+   "level": "event",
+   "id": "us_evc_flood93_nfip",
+   "kind": "rank",
+   "metric": "Great Flood of 1993 (1993): counties ranked by loss against NFIP flood claims damage",
+   "rho": -0.005731706753516233,
+   "n": 284,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 86% of the modelled loss falls in counties with any record. The worst claims were along the Missouri and Mississippi near St. Louis, flooded by rain far upstream, while the replay judges each county by its own rain (1-in-4 years there)",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_louisiana16_fema",
+   "kind": "rank",
+   "metric": "Louisiana floods (2016): counties ranked by loss against FEMA's inspected damage to homes",
+   "rho": 0.5714570310393499,
+   "n": 22,
+   "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
+   "note": "every home that applied, insured or not; wind damage counts too",
+   "verdict": "fair"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_louisiana16_nfip",
+   "kind": "rank",
+   "metric": "Louisiana floods (2016): counties ranked by loss against NFIP flood claims damage",
+   "rho": 0.6414604389900326,
+   "n": 40,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 91% of the modelled loss falls in counties with any record",
+   "verdict": "good"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_harvey17_fema",
+   "kind": "rank",
+   "metric": "Hurricane Harvey (2017): counties ranked by loss against FEMA's inspected damage to homes",
+   "rho": 0.5358032082151174,
+   "n": 41,
+   "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
+   "note": "every home that applied, insured or not; wind damage counts too",
+   "verdict": "fair"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_harvey17_nfip",
+   "kind": "rank",
+   "metric": "Hurricane Harvey (2017): counties ranked by loss against NFIP flood claims damage",
+   "rho": 0.5544786359927188,
+   "n": 53,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 99% of the modelled loss falls in counties with any record",
+   "verdict": "fair"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_florence18_fema",
+   "kind": "rank",
+   "metric": "Hurricane Florence (2018): counties ranked by loss against FEMA's inspected damage to homes",
+   "rho": 0.1354589571685897,
+   "n": 42,
+   "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
+   "note": "every home that applied, insured or not; wind damage counts too. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pender, Carteret), which the rain replay leaves out",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_florence18_nfip",
+   "kind": "rank",
+   "metric": "Hurricane Florence (2018): counties ranked by loss against NFIP flood claims damage",
+   "rho": 0.3248485509683664,
+   "n": 76,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 73% of the modelled loss falls in counties with any record. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pender, Carteret), which the rain replay leaves out",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_helene24_fema",
+   "kind": "rank",
+   "metric": "Hurricane Helene (2024): counties ranked by loss against FEMA's inspected damage to homes",
+   "rho": 0.0652760458379379,
+   "n": 188,
+   "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
+   "note": "every home that applied, insured or not; wind damage counts too. Most claims came from storm surge in Tampa Bay (Pinellas, Hillsborough), which the rain replay leaves out; it does put the most loss in Buncombe County (Asheville), where Helene's river floods were worst",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_helene24_nfip",
+   "kind": "rank",
+   "metric": "Hurricane Helene (2024): counties ranked by loss against NFIP flood claims damage",
+   "rho": 0.38137395692950765,
+   "n": 178,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 85% of the modelled loss falls in counties with any record. Most claims came from storm surge in Tampa Bay (Pinellas, Hillsborough), which the rain replay leaves out; it does put the most loss in Buncombe County (Asheville), where Helene's river floods were worst",
+   "verdict": "poor"
+  },
+  {
+   "country": "us",
    "level": "satellite",
    "id": "sat_midwest19_aqueduct",
    "metric": "Missouri River at Hamburg, Iowa, 2019-03-18: Aqueduct flood zones against water seen by Sentinel-1",
@@ -2082,10 +2190,10 @@
  ],
  "tally": {
   "agrees": 64,
-  "fair": 8,
+  "fair": 11,
   "too low": 14,
   "rough": 15,
-  "poor": 6,
-  "good": 15
+  "poor": 11,
+  "good": 16
  }
 }
