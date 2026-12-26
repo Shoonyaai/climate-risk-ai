@@ -1209,14 +1209,14 @@
    "id": "us_ev_harvey17",
    "kind": "range",
    "metric": "Hurricane Harvey (2017): loss to buildings",
-   "model": 25726.597967106794,
+   "model": 26173.981637382683,
    "low": 12251.792011,
    "high": 160000,
    "official": 44275.125316141115,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.5810621152037215,
+   "ratio": 0.5911667431879768,
    "verdict": "agrees"
   },
   {
@@ -1225,14 +1225,14 @@
    "id": "us_ev_florence18",
    "kind": "range",
    "metric": "Hurricane Florence (2018): loss to buildings",
-   "model": 2255.43160571453,
+   "model": 2295.2163079971506,
    "low": 941.722045,
    "high": 30000,
    "official": 5315.229190731101,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.4243338386325161,
+   "ratio": 0.43181887847839867,
    "verdict": "agrees"
   },
   {
@@ -1257,15 +1257,15 @@
    "id": "us_ev_helene24",
    "kind": "range",
    "metric": "Hurricane Helene (2024): loss to buildings",
-   "model": 3665.682524226837,
+   "model": 12839.945365243502,
    "low": 7200.389967,
    "high": 78721,
    "official": 23808.021727817013,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.15396837948714975,
-   "verdict": "rough"
+   "ratio": 0.5393117291320959,
+   "verdict": "agrees"
   },
   {
    "country": "us",
@@ -1309,11 +1309,11 @@
    "id": "us_evc_harvey17_fema",
    "kind": "rank",
    "metric": "Hurricane Harvey (2017): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.5358032082151174,
+   "rho": 0.6011329546691903,
    "n": 41,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
    "note": "every home that applied, insured or not; wind damage counts too",
-   "verdict": "fair"
+   "verdict": "good"
   },
   {
    "country": "us",
@@ -1321,11 +1321,11 @@
    "id": "us_evc_harvey17_nfip",
    "kind": "rank",
    "metric": "Hurricane Harvey (2017): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.5544786359927188,
+   "rho": 0.6341684365136173,
    "n": 53,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
    "note": "flood only, insured homes only; 99% of the modelled loss falls in counties with any record",
-   "verdict": "fair"
+   "verdict": "good"
   },
   {
    "country": "us",
@@ -1333,10 +1333,10 @@
    "id": "us_evc_florence18_fema",
    "kind": "rank",
    "metric": "Hurricane Florence (2018): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.1354589571685897,
+   "rho": 0.2264915879947043,
    "n": 42,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
-   "note": "every home that applied, insured or not; wind damage counts too. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pender, Carteret), which the rain replay leaves out",
+   "note": "every home that applied, insured or not; wind damage counts too. Most damage came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pamlico, Carteret); no NOAA gauge there recorded the storm, so the replay takes Beaufort's lower peak and misses it",
    "verdict": "poor"
   },
   {
@@ -1345,11 +1345,11 @@
    "id": "us_evc_florence18_nfip",
    "kind": "rank",
    "metric": "Hurricane Florence (2018): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.3248485509683664,
+   "rho": 0.40951504641400877,
    "n": 76,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
-   "note": "flood only, insured homes only; 73% of the modelled loss falls in counties with any record. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pender, Carteret), which the rain replay leaves out",
-   "verdict": "poor"
+   "note": "flood only, insured homes only; 73% of the modelled loss falls in counties with any record. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pamlico, Carteret); no NOAA gauge there recorded the storm, so the replay takes Beaufort's lower peak and misses it",
+   "verdict": "fair"
   },
   {
    "country": "us",
@@ -1357,10 +1357,10 @@
    "id": "us_evc_helene24_fema",
    "kind": "rank",
    "metric": "Hurricane Helene (2024): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.0652760458379379,
+   "rho": 0.29762874502576425,
    "n": 188,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
-   "note": "every home that applied, insured or not; wind damage counts too. Most claims came from storm surge in Tampa Bay (Pinellas, Hillsborough), which the rain replay leaves out; it does put the most loss in Buncombe County (Asheville), where Helene's river floods were worst",
+   "note": "every home that applied, insured or not; wind damage counts too. FEMA's figures include wind damage inland across Georgia and the Carolinas, which a flood model leaves out",
    "verdict": "poor"
   },
   {
@@ -1369,11 +1369,11 @@
    "id": "us_evc_helene24_nfip",
    "kind": "rank",
    "metric": "Hurricane Helene (2024): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.38137395692950765,
+   "rho": 0.6301109068317371,
    "n": 178,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
-   "note": "flood only, insured homes only; 85% of the modelled loss falls in counties with any record. Most claims came from storm surge in Tampa Bay (Pinellas, Hillsborough), which the rain replay leaves out; it does put the most loss in Buncombe County (Asheville), where Helene's river floods were worst",
-   "verdict": "poor"
+   "note": "flood only, insured homes only; 96% of the modelled loss falls in counties with any record",
+   "verdict": "good"
   },
   {
    "country": "us",
@@ -2189,11 +2189,11 @@
   }
  ],
  "tally": {
-  "agrees": 64,
-  "fair": 11,
+  "agrees": 65,
+  "fair": 10,
   "too low": 14,
-  "rough": 15,
-  "poor": 11,
-  "good": 16
+  "rough": 14,
+  "poor": 9,
+  "good": 19
  }
 }

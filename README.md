@@ -133,18 +133,32 @@ by county, into `data/validation/us_event_county.csv`:
 
 The replay's county losses are ranked against both (Spearman, counties with any record):
 
-| Replay | FEMA inspected damage | NFIP claims |
-|---|---|---|
-| Louisiana 2016 | 0.57 | 0.64 |
-| Harvey 2017 | 0.54 | 0.55 |
-| Florence 2018 | 0.14 | 0.32 |
-| Helene 2024 | 0.07 | 0.38 |
-| 1993 | - | -0.01 |
+| Replay | FEMA inspected damage | NFIP claims | rain only, before storm tide |
+|---|---|---|---|
+| Louisiana 2016 | 0.57 | 0.64 | same |
+| Harvey 2017 | 0.60 | 0.63 | 0.54, 0.55 |
+| Florence 2018 | 0.23 | 0.41 | 0.14, 0.32 |
+| Helene 2024 | 0.30 | 0.63 | 0.07, 0.38 |
+| 1993 | - | -0.01 | same |
 
-The poor ones are gaps in the replays, not in the records. Florence's and Helene's largest claims were storm surge (the
-Neuse and Pamlico Sound; Tampa Bay), which the rain replays leave out. In 1993 St. Louis flooded from rain far upstream,
-while each county is judged by its own rain. Midwest 2019 (snowmelt on frozen ground, levee breaches) is not ranked: the
-replay gives it almost no loss. OpenFEMA is public US government data; not endorsed by FEMA.
+The rain-only replays missed the storm surge behind most of Florence's and Helene's claims, so the hurricane replays now
+carry the storm tide the gauges recorded (below). What is left: Florence's surge up the Neuse and round Pamlico Sound,
+where no NOAA gauge recorded the storm; wind damage in FEMA's Helene figures inland; and 1993, when St. Louis flooded from
+rain far upstream while each county is judged by its own rain. Midwest 2019 (snowmelt on frozen ground, levee breaches)
+is not ranked: the replay gives it almost no loss. OpenFEMA is public US government data; not endorsed by FEMA.
+
+### Storm tide in the hurricane replays
+
+`pipeline/replay_surge.py` takes every NOAA CO-OPS water-level gauge in each storm's box, its highest 6-minute level
+during the replay above mean sea level, and its largest rise above the predicted tide (cached in `data/raw/us/surge/`).
+A gauge counts only if the storm lifted it 0.6 m (about 2 ft) or more: autumn king tides read as 1-in-2 or rarer on
+South Florida's curves with no storm, and Key West's curve is so flat that Helene's 0.76 m read as 1-in-129 (12 claims
+there). Manchester, on the Houston Ship Channel, is left out: Harvey's peak there was Buffalo Bayou's rain flood.
+Each coastal county takes the highest peak within 40 km (else the nearest within 80 km), read as a return period on its
+own COAST-RP storm-tide curve, and the replay adds that sea loss from the day of the peak (`tide` in `replays.json`;
+`--patch` writes it without a full rebuild, `build_us.py` calls the same function). Helene's loss to buildings goes from
+$3.7 bn to $12.8 bn (NFIP damage $7.2 bn, NOAA's full cost $78.7 bn), now led by the Tampa Bay counties; Harvey's from
+$25.7 bn to $26.2 bn; Florence's barely moves.
 
 ### Copernicus check: every flood seen from space, 2021–2024
 

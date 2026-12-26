@@ -295,6 +295,9 @@ for key, title, y, a, b in EV:
     eq = np.maximum.accumulate(np.maximum.reduce([r5[:, m], ginv(g5, gcdf(g10, r10[:, m])), ginv(g5, gcdf(g30, wet(30, m))), ginv(g5, gcdf(g60, wet(60, m)))]), 1)
     reps.append(dict(id=key, title=title, year=y, start=a, rain=np.round(rain[:, m]).astype(int).T.tolist(), eq=np.round(eq).astype(int).T.tolist(), r1=np.round(np.maximum.accumulate(rain[:, m], 1)).astype(int).T.tolist()))
     print(key, "rarest 5-day rain, years:", round(float((1 / (1 - gcdf(g5, eq[:, -1:]))).max()), 0), "in", D.name[int(np.argmax(1 / (1 - gcdf(g5, eq[:, -1:]))))])
+from replay_surge import county_tide                       # storm tide the gauges recorded in the hurricanes (cached station peaks)
+dcounty = json.load(open(OUT / "counties.json"))
+for r in reps: r["tide"] = county_tide(dcounty, r["id"], r["start"], str((pd.Timestamp(r["start"]) + pd.Timedelta(days=len(r["eq"]) - 1)).date()))
 dump("replays.json", reps)
 
 # ---------- city twins ----------
