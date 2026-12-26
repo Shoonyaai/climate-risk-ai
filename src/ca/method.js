@@ -20,6 +20,7 @@ const SRC = [
   ['Checks: water seen during past floods, 2015–2021', 'Contains modified Copernicus Sentinel data, processed by ESA; Sentinel-1 radar (terrain-corrected) through Microsoft Planetary Computer', 'https://planetarycomputer.microsoft.com/dataset/sentinel-1-rtc'],
   ['Checks: every flood mapped from space, 2021–2024', 'Generated using Copernicus Emergency Management Service information (2021–2024): Global Flood Monitoring, through EODC', 'https://global-flood.emergency.copernicus.eu/'],
   ['Checks: satellite rain, daily, 1998–2024, averaged over each district', 'NASA GPM IMERG Final Run V07, through NASA GES DISC (free Earthdata account)', 'https://disc.gsfc.nasa.gov/datasets/GPM_3IMERGDF_07/summary'],
+  ['Checks: official 1-in-100-year rain, by station', 'Environment and Climate Change Canada, 1- to 30-day rainfall frequency; contains information licensed under the Open Government Licence – Canada', 'https://open.canada.ca/data/en/dataset/2b9bc161-ca00-4a1e-9c75-58ed621ef4b1'],
   ['Checks: rain gauges during past floods', 'GHCN-Daily, NOAA (public domain), through NOAA\'s open data service', 'https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily'],
   ['City buildings: real footprints and heights', 'Overture Maps (OpenStreetMap, Microsoft, Google; ODbL), release 2026-12-16', 'https://overturemaps.org/'],
   ['Building height where the map has none, about 90 m cells', 'World Settlement Footprint 3D, DLR (CC BY 4.0)', 'https://geoservice.dlr.de/web/maps/eoc:wsf3d'],

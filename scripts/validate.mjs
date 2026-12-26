@@ -225,6 +225,31 @@ function climateRain(cc) {
   check({ country: cc, level: 'climate', id: `clim_${cc}_rank`, kind: 'rank', metric: `Wettest ${area}: 1-in-100-year 5-day rain, ranked`, rho: spearman(t.map(r => r.r5_100_power), t.map(r => r.r5_100_sat)), n, source: src })
 }
 
+// The model's 1-in-100-year rain (its GEV fits g1 and g5) against official design rainfall (pipeline/idf_official.py):
+// NOAA Atlas 14 averaged over each US county, ECCC 1-30 day IDF stations in each Canadian division. The official figures
+// are point rain in any 24 hours or 5 days; they are scaled to fixed days over a ~50 km cell first, so 1 means agreement.
+const IDF_SRC = {
+  us: 'NOAA Atlas 14 (NWS Hydrometeorological Design Studies Center), annual maximum series, averaged over each county; Washington and Oregon have no Atlas 14 volume',
+  ca: 'Environment and Climate Change Canada, 1- to 30-day rainfall frequency (2025 release, stations with 15 years or more), Open Government Licence - Canada',
+  uk: 'Met Office HadUK-Grid v1.3.2, 5 km daily rainfall from the UK gauge network, through CEDA (Open Government Licence), averaged over each district and fitted as the model is',
+  in: 'India Meteorological Department, 0.25° daily gridded rainfall (Pai et al. 2014), averaged over each district and fitted as the model is; internal check, only this summary is published',
+}
+const IDF_ADJ = { in: 'both are fixed days over an area, so no adjustment', uk: 'both are fixed days over an area, so no adjustment' }
+function officialRain(cc) {
+  if (!fs.existsSync(new URL('idf_official.csv', V))) return
+  const t = csv('idf_official.csv').filter(r => r.country === cc); if (!t.length) return
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] }
+  const area = { in: 'districts', uk: 'districts', us: 'counties', ca: 'census divisions' }[cc], n = t.length
+  const adj = 'official point figures scaled to fixed days (÷1.13 for a day, ÷1.02 for 5) and to a ~50 km cell (×0.88, ×0.95)'
+  for (const [k, what] of [['r5_100', '1-in-100-year 5-day rain'], ['r1_100', '1-in-100-year 1-day rain']]) {
+    if (!t.some(r => r[`model_${k}`] !== '' && Number.isFinite(+r[`model_${k}`]))) continue
+    const ratio = med(t.map(r => r[`model_${k}`] / r[`official_${k}`]))
+    check({ country: cc, level: 'idf', id: `idf_${cc}_${k}`, metric: `${what}, median of ${n.toLocaleString('en')} ${area}`, model: med(t.map(r => +r[`model_${k}`])), official: med(t.map(r => +r[`official_${k}`])), unit: 'mm', source: IDF_SRC[cc],
+      tight: 4 / 3, loose: 2, note: `one by one the model has ×${ratio.toFixed(2)} of the official figure (median); ${IDF_ADJ[cc] ?? adj}` })
+  }
+  check({ country: cc, level: 'idf', id: `idf_${cc}_rank`, kind: 'rank', metric: `Wettest ${area}: 1-in-100-year 5-day rain, ranked against the official figures`, rho: spearman(t.map(r => +r.model_r5_100), t.map(r => +r.official_r5_100)), n, source: IDF_SRC[cc] })
+}
+
 // Flood maps against every flood Copernicus Global Flood Monitoring saw, 2021-2024 (pipeline/gfm_floods.py): points over
 // the flooded ground (wet spells only) and over all land; AUC judged as in the Sentinel-1 check.
 const GFM_NOTE = {
@@ -246,7 +271,7 @@ function gfm(cc) {
 
 export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
   YEARS = years; checks.length = 0
-  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); gfm(cc); rain(cc); climateRain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); gfm(cc); rain(cc); climateRain(cc); officialRain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
   return checks.slice()
 }
 
