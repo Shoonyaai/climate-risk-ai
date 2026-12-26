@@ -283,6 +283,7 @@ def occurrence(p):                                   # tile colour runs red (rar
     a = np.asarray(Image.open(p).convert("RGBA")).astype(float); return np.repeat(np.where(a[..., 3] > 0, np.clip(1 - a[..., 0] / 255, .01, 1), 0)[..., None], 3, 2)
 TY = ["Residential", "Commercial", "Industrial"]; cities = []
 from city_bld import city_buildings
+from glo30 import city_dem
 GA = gem()["India"]; GA["st"] = GA.NAME_1.map(plain); GA = GA.set_index(["st", "OCCUPANCY"])
 cpm = {st: [float(GA.loc[(st, o), "TOTAL_REPL_COST_USD"] / GA.loc[(st, o), "TOTAL_AREA_SQM"]) * 73.9 * 1.2 for o in ("RES", "COM", "IND")] for st in GA.index.get_level_values(0).unique()}   # rupees per m2
 for nm, (lon, lat, kind) in CITIES.items():
@@ -293,7 +294,7 @@ for nm, (lon, lat, kind) in CITIES.items():
             x, y = map(int, pathlib.Path(p).stem.split("_")[1:]); i, j = y - ya, x - xa
             if 0 <= i < n and 0 <= j < n: A[i * 256:(i + 1) * 256, j * 256:(j + 1) * 256] = read(p)
         a, b = int((hy - h_ - ya) * 256), int((hx - h_ - xa) * 256); s_ = int(2 * h_ * 256); return A[a:a + s_, b:b + s_]
-    e = mosaic("dem", 11, 3, lambda p: np.repeat(decode(p)[..., None], 3, 2))[..., 0]
+    e = city_dem(RAW / f"city/{nm}", lon, lat)      # Copernicus GLO-30 (pipeline/glo30.py); Terrain Tiles (SRTM, CDEM) before
     img = Image.open(ROOT_S2 / f"{nm}.png").convert("RGB")      # Copernicus Sentinel-2, from pipeline/s2.py
     img.save(OUT / f"city_{nm}.jpg", quality=80)
     a = np.asarray(img.resize((512, 512), Image.BOX)).astype(float); r_, g_, b_ = a[..., 0], a[..., 1], a[..., 2]; lum = a.mean(2)

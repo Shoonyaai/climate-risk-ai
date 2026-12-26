@@ -99,6 +99,27 @@ Atlas 14 and ECCC give point rain in any 24 hours or n days, so they are scaled 
 cell (×0.88, ×0.95) first. The model reads 15-30% low everywhere; as losses come from return periods against the model's
 own record, a uniform bias cancels, and the ranking of wet places is what matters.
 
+### Elevation: Copernicus GLO-30 for the India and Canada city maps
+
+The city flood maps read height above the river or the lowest nearby ground from an elevation model. They used AWS
+Terrain Tiles, which are SRTM (2000, 90 m nominal quality) in India and CDEM in Canada; in the US (3DEP) and England
+(Environment Agency 2 m lidar) Terrain Tiles are bare-earth surveys, better than any global model, so those stay.
+
+`pipeline/dem_compare.py [in ca]` tests both in the 12 largest floods Copernicus GFM saw in each country (2021-2024,
+the wet-spell filter of `gfm_floods.py`): a 0.4° window on a 1 arc-second grid, flooded 200 m cells against random dry
+land, scored by height above the lowest ground within ~1 km (AUC). Result, `data/validation/dem_compare.csv`:
+
+| | Terrain Tiles | GLO-30 | GLO-30 better in |
+|---|---|---|---|
+| India | 0.68 | 0.75 | 11 of 12 floods |
+| Canada | 0.66 | 0.68 | 9 of 12 floods |
+
+`pipeline/glo30.py` resamples GLO-30 onto each city's 512 x 512 zoom-11 grid (cached as `glo30.npy` in the city's raw
+folder); `build.py` and `build_ca.py` use it. The district maps still use Terrain Tiles: at ~2 km cells the two agree.
+GLO-30 is free worldwide, commercial use included, crediting: produced using Copernicus WorldDEM-30 © DLR e.V.
+2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all
+rights reserved. Read from the AWS open-data bucket `copernicus-dem-30m`, no account needed.
+
 ### Copernicus check: every flood seen from space, 2021–2024
 
 `pipeline/gfm_floods.py` lists every Copernicus Global Flood Monitoring Sentinel-1 image with more than 100,000 flooded

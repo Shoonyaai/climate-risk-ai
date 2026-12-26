@@ -250,6 +250,20 @@ function officialRain(cc) {
   check({ country: cc, level: 'idf', id: `idf_${cc}_rank`, kind: 'rank', metric: `Wettest ${area}: 1-in-100-year 5-day rain, ranked against the official figures`, rho: spearman(t.map(r => +r.model_r5_100), t.map(r => +r.official_r5_100)), n, source: IDF_SRC[cc] })
 }
 
+// Elevation behind the city flood maps (pipeline/dem_compare.py): in each of the 12 largest floods Copernicus GFM saw,
+// how well height above the lowest ground within ~1 km tells flooded ground from dry land, with Copernicus GLO-30 (now
+// used for the city maps) and the Terrain Tiles it replaced.
+const DEM_OLD = { in: 'SRTM', ca: 'CDEM' }
+function elevation(cc) {
+  if (!fs.existsSync(new URL('dem_compare.csv', V))) return
+  const t = csv('dem_compare.csv').filter(r => r.country === cc && r.auc_rel1_glo !== '' && r.auc_rel1_tt !== ''); if (!t.length) return
+  const mean = k => t.reduce((s, r) => s + +r[k], 0) / t.length, better = t.filter(r => +r.auc_rel1_glo > +r.auc_rel1_tt).length
+  const c = { country: cc, level: 'dem', kind: 'dem', id: `dem_${cc}`, metric: `Elevation for the city flood maps: flooded ground against dry land in the ${t.length} largest floods seen from space, 2021-2024`,
+    source: 'Copernicus GLO-30 (AWS Open Data); Terrain Tiles; Copernicus Global Flood Monitoring', auc: mean('auc_rel1_glo'), old: mean('auc_rel1_tt'), n: t.length, better,
+    note: `height above the lowest ground within ~1 km; GLO-30 did better in ${better} of ${t.length} floods than the Terrain Tiles (${DEM_OLD[cc]}) it replaced${cc === 'ca' ? '; most of these floods are in the north, while the city maps are in the south, where the old Canadian data was already ~20 m' : ''}` }
+  c.verdict = verdictSkill(c.auc); checks.push(c)
+}
+
 // Flood maps against every flood Copernicus Global Flood Monitoring saw, 2021-2024 (pipeline/gfm_floods.py): points over
 // the flooded ground (wet spells only) and over all land; AUC judged as in the Sentinel-1 check.
 const GFM_NOTE = {
@@ -271,14 +285,14 @@ function gfm(cc) {
 
 export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
   YEARS = years; checks.length = 0
-  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); gfm(cc); rain(cc); climateRain(cc); officialRain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); gfm(cc); rain(cc); climateRain(cc); officialRain(cc); elevation(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
   return checks.slice()
 }
 
 if (CLI) {
   runChecks(ONLY.length ? ONLY : undefined, YEARS, console.error)
   const fmt = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 100 ? Math.round(x).toLocaleString('en') : (+x).toPrecision(3)
-  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'gfm' ? `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of flooded ground in the 1-in-100 zone (${Math.round(c.zone100 * 100)}% of land)` : c.kind === 'rain' ? (c.unscored ? `satellite x${c.satRatio?.toFixed(2) ?? '-'}; ${c.note.slice(0, 60)}` : `x${c.ratio.toFixed(2)} of ${c.gauges} gauges, satellite x${c.satGauge.toFixed(2)} of gauges, x${c.satRatio.toFixed(2)} model/satellite, rho ${c.rho.toFixed(2)}`) : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
+  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'dem' ? `AUC ${c.auc.toFixed(3)} with GLO-30, ${c.old.toFixed(3)} before, better in ${c.better} of ${c.n}` : c.kind === 'gfm' ? `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of flooded ground in the 1-in-100 zone (${Math.round(c.zone100 * 100)}% of land)` : c.kind === 'rain' ? (c.unscored ? `satellite x${c.satRatio?.toFixed(2) ?? '-'}; ${c.note.slice(0, 60)}` : `x${c.ratio.toFixed(2)} of ${c.gauges} gauges, satellite x${c.satGauge.toFixed(2)} of gauges, x${c.satRatio.toFixed(2)} model/satellite, rho ${c.rho.toFixed(2)}`) : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
   const tally = checks.filter(c => !c.calibrated && !c.unscored).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
   console.log(tally)
   const out = { generated: new Date().toISOString().slice(0, 10), years: YEARS, checks, tally }

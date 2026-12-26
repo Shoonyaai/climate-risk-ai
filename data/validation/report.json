@@ -501,6 +501,20 @@
    "verdict": "good"
   },
   {
+   "country": "in",
+   "level": "dem",
+   "kind": "dem",
+   "id": "dem_in",
+   "metric": "Elevation for the city flood maps: flooded ground against dry land in the 12 largest floods seen from space, 2021-2024",
+   "source": "Copernicus GLO-30 (AWS Open Data); Terrain Tiles; Copernicus Global Flood Monitoring",
+   "auc": 0.7501333333333333,
+   "old": 0.6778083333333332,
+   "n": 12,
+   "better": 11,
+   "note": "height above the lowest ground within ~1 km; GLO-30 did better in 11 of 12 floods than the Terrain Tiles (SRTM) it replaced",
+   "verdict": "good"
+  },
+  {
    "country": "uk",
    "level": "district",
    "id": "uk_eng_p1_total",
@@ -2050,14 +2064,28 @@
    "n": 282,
    "source": "Environment and Climate Change Canada, 1- to 30-day rainfall frequency (2025 release, stations with 15 years or more), Open Government Licence - Canada",
    "verdict": "fair"
+  },
+  {
+   "country": "ca",
+   "level": "dem",
+   "kind": "dem",
+   "id": "dem_ca",
+   "metric": "Elevation for the city flood maps: flooded ground against dry land in the 12 largest floods seen from space, 2021-2024",
+   "source": "Copernicus GLO-30 (AWS Open Data); Terrain Tiles; Copernicus Global Flood Monitoring",
+   "auc": 0.6829583333333334,
+   "old": 0.6640833333333335,
+   "n": 12,
+   "better": 9,
+   "note": "height above the lowest ground within ~1 km; GLO-30 did better in 9 of 12 floods than the Terrain Tiles (CDEM) it replaced; most of these floods are in the north, while the city maps are in the south, where the old Canadian data was already ~20 m",
+   "verdict": "fair"
   }
  ],
  "tally": {
   "agrees": 64,
-  "fair": 7,
+  "fair": 8,
   "too low": 14,
   "rough": 15,
   "poor": 6,
-  "good": 14
+  "good": 15
  }
 }

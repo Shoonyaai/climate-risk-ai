@@ -322,6 +322,7 @@ dump("replays.json", reps)
 
 # ---------- city twins ----------
 from city_bld import city_buildings
+from glo30 import city_dem
 # River stage at the 1-in-100 year flow above normal level (m), and standards of the main defences as return periods (river, sea):
 # Winnipeg's Red River Floodway (expanded to about 1 in 700), Fraser River dikes (the 1894 flood, about 1 in 200), Calgary after 2013.
 CITY_DEF = {"Toronto": (1.5, [100, 0]), "Montreal": (1.5, [100, 0]), "Vancouver": (1.5, [200, 50]), "Calgary": (3.0, [100, 0]), "Winnipeg": (6.0, [700, 0])}
@@ -334,7 +335,7 @@ for nm_, (lon_, lat_, kind_, gname) in CITIES.items():
             x, y = map(int, pathlib.Path(p).stem.split("_")[1:]); i, j = y - ya, x - xa
             if 0 <= i < n and 0 <= j < n: A_[i * 256:(i + 1) * 256, j * 256:(j + 1) * 256] = read(p)
         a, b = int((hy - h_ - ya) * 256), int((hx - h_ - xa) * 256); s_ = int(2 * h_ * 256); return A_[a:a + s_, b:b + s_]
-    e = mosaic("dem", 11, 3, lambda p: np.repeat(decode(p)[..., None], 3, 2))[..., 0]
+    e = city_dem(RAW / f"city/{nm_}", lon_, lat_)      # Copernicus GLO-30 (pipeline/glo30.py); Terrain Tiles (SRTM, CDEM) before
     img = Image.open(ROOT_S2 / f"{nm_}.png").convert("RGB"); img.save(OUT / f"city_{nm_.replace(' ', '_')}.jpg", quality=80)
     fine = ndi.maximum_filter(mosaic("gsf", 13, 9, occurrence)[..., 0], 5)
     occ = np.maximum(mosaic("gsw", 11, 3, occurrence)[..., 0], np.asarray(Image.fromarray(fine.astype("f4")).resize((512, 512), Image.NEAREST)))
