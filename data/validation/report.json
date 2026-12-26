@@ -1177,14 +1177,14 @@
    "id": "us_ev_flood93",
    "kind": "range",
    "metric": "Great Flood of 1993 (1993): loss to buildings",
-   "model": 5856.943319299168,
+   "model": 10319.574154784297,
    "low": 803.920022,
    "high": 46323.6,
    "official": 6102.496991487927,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.9597617708732558,
+   "ratio": 1.691041252323199,
    "verdict": "agrees"
   },
   {
@@ -1193,15 +1193,15 @@
    "id": "us_ev_louisiana16",
    "kind": "range",
    "metric": "Louisiana floods (2016): loss to buildings",
-   "model": 2550.564296024916,
+   "model": 8286.99235416332,
    "low": 3383.302843,
    "high": 13300,
    "official": 6708.0494789394625,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.38022443096650477,
-   "verdict": "rough"
+   "ratio": 1.2353803263051493,
+   "verdict": "agrees"
   },
   {
    "country": "us",
@@ -1209,14 +1209,14 @@
    "id": "us_ev_harvey17",
    "kind": "range",
    "metric": "Hurricane Harvey (2017): loss to buildings",
-   "model": 26173.981637382683,
+   "model": 27763.931391497666,
    "low": 12251.792011,
    "high": 160000,
    "official": 44275.125316141115,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.5911667431879768,
+   "ratio": 0.6270774208599684,
    "verdict": "agrees"
   },
   {
@@ -1225,14 +1225,14 @@
    "id": "us_ev_florence18",
    "kind": "range",
    "metric": "Hurricane Florence (2018): loss to buildings",
-   "model": 2295.2163079971506,
+   "model": 2640.9735684300126,
    "low": 941.722045,
    "high": 30000,
    "official": 5315.229190731101,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.43181887847839867,
+   "ratio": 0.4968691797966949,
    "verdict": "agrees"
   },
   {
@@ -1241,15 +1241,15 @@
    "id": "us_ev_midwest19",
    "kind": "range",
    "metric": "Midwest floods (2019): loss to buildings",
-   "model": 2.3814281568876847,
+   "model": 2415.5765613887543,
    "low": 92.003651,
    "high": 13408.9,
    "official": 1110.7059718457897,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.002144067122399808,
-   "verdict": "too low"
+   "ratio": 2.174811896774543,
+   "verdict": "agrees"
   },
   {
    "country": "us",
@@ -1257,14 +1257,14 @@
    "id": "us_ev_helene24",
    "kind": "range",
    "metric": "Hurricane Helene (2024): loss to buildings",
-   "model": 12839.945365243502,
+   "model": 13503.030322676468,
    "low": 7200.389967,
    "high": 78721,
    "official": 23808.021727817013,
    "unit": "USD m",
    "source": "FEMA NFIP claims (low) and NOAA NCEI cost (high), 2024 prices",
    "note": "NFIP damage is insured buildings only; NOAA cost counts everything, wind for hurricanes too",
-   "ratio": 0.5393117291320959,
+   "ratio": 0.5671630544128614,
    "verdict": "agrees"
   },
   {
@@ -1273,10 +1273,10 @@
    "id": "us_evc_flood93_nfip",
    "kind": "rank",
    "metric": "Great Flood of 1993 (1993): counties ranked by loss against NFIP flood claims damage",
-   "rho": -0.005731706753516233,
+   "rho": 0.22521331441386166,
    "n": 284,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
-   "note": "flood only, insured homes only; 86% of the modelled loss falls in counties with any record. The worst claims were along the Missouri and Mississippi near St. Louis, flooded by rain far upstream, while the replay judges each county by its own rain (1-in-4 years there)",
+   "note": "flood only, insured homes only; 92% of the modelled loss falls in counties with any record. With the river crests USGS gauges recorded, the replay now puts loss round St. Louis, where most claims were, but heavy local rain gives suburbs of Kansas City and Des Moines far more than their claims (Clay County, MO: $1.6 bn against $5 m)",
    "verdict": "poor"
   },
   {
@@ -1285,11 +1285,11 @@
    "id": "us_evc_louisiana16_fema",
    "kind": "rank",
    "metric": "Louisiana floods (2016): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.5714570310393499,
+   "rho": 0.6615666007862021,
    "n": 22,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
    "note": "every home that applied, insured or not; wind damage counts too",
-   "verdict": "fair"
+   "verdict": "good"
   },
   {
    "country": "us",
@@ -1297,10 +1297,10 @@
    "id": "us_evc_louisiana16_nfip",
    "kind": "rank",
    "metric": "Louisiana floods (2016): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.6414604389900326,
+   "rho": 0.6810338457243302,
    "n": 40,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
-   "note": "flood only, insured homes only; 91% of the modelled loss falls in counties with any record",
+   "note": "flood only, insured homes only; 97% of the modelled loss falls in counties with any record",
    "verdict": "good"
   },
   {
@@ -1309,7 +1309,7 @@
    "id": "us_evc_harvey17_fema",
    "kind": "rank",
    "metric": "Hurricane Harvey (2017): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.6011329546691903,
+   "rho": 0.6004530497148262,
    "n": 41,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
    "note": "every home that applied, insured or not; wind damage counts too",
@@ -1321,7 +1321,7 @@
    "id": "us_evc_harvey17_nfip",
    "kind": "rank",
    "metric": "Hurricane Harvey (2017): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.6341684365136173,
+   "rho": 0.6414290515711876,
    "n": 53,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
    "note": "flood only, insured homes only; 99% of the modelled loss falls in counties with any record",
@@ -1333,7 +1333,7 @@
    "id": "us_evc_florence18_fema",
    "kind": "rank",
    "metric": "Hurricane Florence (2018): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.2264915879947043,
+   "rho": 0.23946175767228223,
    "n": 42,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
    "note": "every home that applied, insured or not; wind damage counts too. Most damage came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pamlico, Carteret); no NOAA gauge there recorded the storm, so the replay takes Beaufort's lower peak and misses it",
@@ -1345,10 +1345,34 @@
    "id": "us_evc_florence18_nfip",
    "kind": "rank",
    "metric": "Hurricane Florence (2018): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.40951504641400877,
+   "rho": 0.4219479857049541,
    "n": 76,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
-   "note": "flood only, insured homes only; 73% of the modelled loss falls in counties with any record. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pamlico, Carteret); no NOAA gauge there recorded the storm, so the replay takes Beaufort's lower peak and misses it",
+   "note": "flood only, insured homes only; 77% of the modelled loss falls in counties with any record. Most claims came from storm surge up the Neuse River and round Pamlico Sound (Craven, Pamlico, Carteret); no NOAA gauge there recorded the storm, so the replay takes Beaufort's lower peak and misses it",
+   "verdict": "fair"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_midwest19_fema",
+   "kind": "rank",
+   "metric": "Midwest floods (2019): counties ranked by loss against FEMA's inspected damage to homes",
+   "rho": 0.5136144902549427,
+   "n": 51,
+   "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
+   "note": "every home that applied, insured or not; wind damage counts too",
+   "verdict": "fair"
+  },
+  {
+   "country": "us",
+   "level": "event",
+   "id": "us_evc_midwest19_nfip",
+   "kind": "rank",
+   "metric": "Midwest floods (2019): counties ranked by loss against NFIP flood claims damage",
+   "rho": 0.4788436750981717,
+   "n": 87,
+   "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
+   "note": "flood only, insured homes only; 98% of the modelled loss falls in counties with any record",
    "verdict": "fair"
   },
   {
@@ -1357,7 +1381,7 @@
    "id": "us_evc_helene24_fema",
    "kind": "rank",
    "metric": "Hurricane Helene (2024): counties ranked by loss against FEMA's inspected damage to homes",
-   "rho": 0.29762874502576425,
+   "rho": 0.29545331356497206,
    "n": 188,
    "source": "FEMA OpenFEMA Housing Assistance (owners), individual assistance declarations",
    "note": "every home that applied, insured or not; wind damage counts too. FEMA's figures include wind damage inland across Georgia and the Carolinas, which a flood model leaves out",
@@ -1369,7 +1393,7 @@
    "id": "us_evc_helene24_nfip",
    "kind": "rank",
    "metric": "Hurricane Helene (2024): counties ranked by loss against NFIP flood claims damage",
-   "rho": 0.6301109068317371,
+   "rho": 0.6291919554695353,
    "n": 178,
    "source": "FEMA OpenFEMA NFIP claims, dates of loss during the flood",
    "note": "flood only, insured homes only; 96% of the modelled loss falls in counties with any record",
@@ -2189,11 +2213,11 @@
   }
  ],
  "tally": {
-  "agrees": 65,
-  "fair": 10,
-  "too low": 14,
-  "rough": 14,
+  "agrees": 67,
+  "fair": 11,
+  "too low": 13,
+  "rough": 13,
   "poor": 9,
-  "good": 19
+  "good": 20
  }
 }

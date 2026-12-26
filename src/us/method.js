@@ -9,6 +9,7 @@ const SRC = [
   ['Changes in the wettest day and wettest 5 days, four emissions pathways, 0.25° ensemble', 'CMIP6, World Bank Climate Knowledge Portal', 'https://climateknowledgeportal.worldbank.org/'],
   ['Sea level projections at 40 tide gauges', 'IPCC AR6, NASA Sea Level Change Team', 'https://sealevel.nasa.gov/ipcc-ar6-sea-level-projection-tool'],
   ['Measured sea level at the same gauges', 'Permanent Service for Mean Sea Level', 'https://psmsl.org/'],
+  ['River crests in past floods at stream gauges, and each gauge\'s yearly peak flows', 'USGS National Water Information System, peak streamflow (public domain)', 'https://nwis.waterdata.usgs.gov/usa/nwis/peak'],
   ['Storm tide in past hurricanes (Harvey, Florence, Helene): highest water at each tide gauge', 'NOAA CO-OPS water levels and tide predictions (public domain)', 'https://tidesandcurrents.noaa.gov/'],
   ['Storm tide levels for return periods 1 to 1,000 years along the coast', 'COAST-RP, Dullaart and others, 2021 (CC BY 4.0)', 'https://data.4tu.nl/datasets/4e291b8f-a37e-4378-8ca6-954a44fdc8fb'],
   ['River discharge at 10 sites, 1990–2024', 'GloFAS, Copernicus, through Open-Meteo', 'https://open-meteo.com/en/docs/flood-api'],

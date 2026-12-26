@@ -297,6 +297,8 @@ for key, title, y, a, b in EV:
     print(key, "rarest 5-day rain, years:", round(float((1 / (1 - gcdf(g5, eq[:, -1:]))).max()), 0), "in", D.name[int(np.argmax(1 / (1 - gcdf(g5, eq[:, -1:]))))])
 from replay_surge import county_tide                       # storm tide the gauges recorded in the hurricanes (cached station peaks)
 dcounty = json.load(open(OUT / "counties.json"))
+from replay_flow import county_flow                         # river crests at USGS gauges (cached peak records)
+for r in reps: r["flow"] = county_flow(dcounty, r["id"], r["start"], str((pd.Timestamp(r["start"]) + pd.Timedelta(days=len(r["eq"]) - 1)).date()), len(r["eq"]))
 for r in reps: r["tide"] = county_tide(dcounty, r["id"], r["start"], str((pd.Timestamp(r["start"]) + pd.Timedelta(days=len(r["eq"]) - 1)).date()))
 dump("replays.json", reps)
 
