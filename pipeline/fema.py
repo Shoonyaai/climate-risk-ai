@@ -4,7 +4,8 @@ data/raw/us/fema_zones.jsonl, so a run can stop and resume.
 
 zone(lon, lat) -> dict(z=zone group, sub=subtype, bfe=static base flood elevation in feet or None, depth=AO depth in feet or None)
 Zone groups: A (1% a year, river or coast), V (1% coastal high hazard), X2 (0.2% a year), XL (behind an accredited levee),
-X (minimal), D (undetermined), "" (no digital FEMA map here).
+X (minimal), D (undetermined), "" (outside every mapped hazard zone: the Reduced Set holds no plain X polygons, so this is
+minimal risk or no digital map, and the two cannot be told apart).
 """
 import concurrent.futures as cf, json, threading, time
 from fetch import RAW, S

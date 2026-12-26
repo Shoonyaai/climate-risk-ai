@@ -135,9 +135,11 @@ def spearman(a, b):
     ra, rb = pd.Series(a).rank().values, pd.Series(b).rank().values; return float(np.corrcoef(ra, rb)[0, 1])
 
 def run(cc, tok, s):
-    d, M, npx = weights(cc); inv = inventory(cc); names = d["name"]; reps = json.load(open(PUB / REP[cc])); rows, top = [], []
+    from rain_compare import power, DAYS
+    d, M, npx = weights(cc); inv = inventory(cc); names = d["name"]; reps = json.load(open(PUB / REP[cc])); rows, top = [], []; PW = power(cc, d)   # not the replays' rain, which rain_replays.py swaps for IMERG
     for r in reps:
-        dd = pd.date_range(r["start"], periods=len(r["rain"])); P = np.array(r["rain"], "f4")      # days x districts
+        dd = pd.date_range(r["start"], periods=len(r["rain"])); i0 = DAYS.get_loc(dd[0])
+        P = np.round(PW[:, i0:i0 + len(dd)]).T                                                  # the reanalysis rain (days x districts), as the build scripts use it
         base = dict(country=cc, event=r["id"], title=r["title"], start=r["start"], days=len(dd))
         if dd[0] < FIRST: rows.append(base | dict(status="before satellite rain records (1998)")); continue
         (RAW / cc).mkdir(parents=True, exist_ok=True)

@@ -50,22 +50,22 @@ in,hudhud,North & Middle Andaman,165.0,175.7
 in,hudhud,Srikakulam,194.0,153.2
 in,hudhud,Vizianagaram,169.0,153.1
 in,odisha99,Bhadrak,100.0,377.9
-in,odisha99,Jagatsinghapur,70.0,366.0
+in,odisha99,Jagatsinghapur,70.0,365.9
 in,odisha99,Kendrapara,84.0,353.8
 in,odisha99,Jajapur,91.0,324.6
-in,odisha99,Puri,55.0,253.3
-in,michaung,Chennai,289.0,299.9
+in,odisha99,Puri,55.0,253.4
+in,michaung,Chennai,289.0,300.0
 in,michaung,Thiruvallur,376.0,268.6
 in,michaung,Sri Potti Sriramulu Nellore,398.0,265.3
 in,michaung,Yanam,193.0,234.8
 in,michaung,East Godavari,223.0,214.1
 in,biparjoy,East Khasi Hills,474.0,571.7
 in,biparjoy,West Khasi Hills,468.0,464.8
-in,biparjoy,Jaintia Hills,323.0,439.3
+in,biparjoy,Jaintia Hills,323.0,439.2
 in,biparjoy,Koch Bihar,256.0,421.7
 in,biparjoy,Kamrup,224.0,412.0
-in,kerala18,Kasaragod,309.0,378.1
-in,kerala18,Mahe,248.0,339.7
+in,kerala18,Kasaragod,309.0,378.0
+in,kerala18,Mahe,248.0,339.8
 in,kerala18,Ernakulam,271.0,323.5
 in,kerala18,Udupi,251.0,323.5
 in,kerala18,Kannur,225.0,323.2
@@ -73,19 +73,19 @@ in,chennai15,Chennai,301.0,432.3
 in,chennai15,Kancheepuram,275.0,386.3
 in,chennai15,Puducherry,214.0,351.9
 in,chennai15,Thiruvallur,336.0,339.4
-in,chennai15,Karaikal,172.0,291.3
+in,chennai15,Karaikal,172.0,291.4
 in,mumbai05,Mumbai Suburban,495.0,504.5
-in,mumbai05,Mumbai,495.0,486.8
-in,mumbai05,Sindhudurg,401.0,481.1
+in,mumbai05,Mumbai,495.0,486.7
+in,mumbai05,Sindhudurg,401.0,481.0
 in,mumbai05,North Goa,323.0,477.1
 in,mumbai05,South Goa,301.0,457.5
 in,north23,Mandi,290.0,347.3
-in,north23,Bilaspur,290.0,341.6
+in,north23,Bilaspur,290.0,341.7
 in,north23,Hamirpur,268.0,318.6
 in,north23,Solan,340.0,313.4
 in,north23,Sirmaur,267.0,309.9
 in,uttarakhand13,Mumbai,351.0,379.5
-in,uttarakhand13,Mahe,256.0,378.3
+in,uttarakhand13,Mahe,256.0,378.4
 in,uttarakhand13,Mumbai Suburban,351.0,370.4
 in,uttarakhand13,Kasaragod,351.0,356.9
 in,uttarakhand13,Raigarh,359.0,345.9
@@ -101,7 +101,7 @@ us,harvey17,"Liberty County, TX",594.0,713.0
 us,harvey17,"Polk County, TX",399.0,689.5
 us,florence18,"New Hanover County, NC",485.0,335.5
 us,florence18,"Pender County, NC",243.0,319.3
-us,florence18,"Brunswick County, NC",485.0,317.5
+us,florence18,"Brunswick County, NC",485.0,317.4
 us,florence18,"Bladen County, NC",457.0,301.2
 us,florence18,"Columbus County, NC",424.0,283.9
 us,midwest19,"Hanson County, SD",69.0,80.7

@@ -208,16 +208,52 @@ function rain(cc) {
   }
 }
 
+// The model's rain record (NASA POWER, 1998-2024 part) against 27 years of GPM IMERG satellite rain over each district
+// (pipeline/rain_compare.py): median over districts of the average year and of the 1-in-100 1- and 5-day rain, and
+// whether the wettest districts are the same. IMERG reads somewhat high against gauges in Britain, so this is a second view.
+function climateRain(cc) {
+  if (!fs.existsSync(new URL('rain_hist.csv', V))) return
+  const t = csv('rain_hist.csv').filter(r => r.country === cc); if (!t.length) return
+  const med = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1] }
+  const area = { in: 'districts', uk: 'districts', us: 'counties', ca: 'census divisions' }[cc], n = t.length
+  const src = `NASA GPM IMERG Final V07, 1998-2024, averaged over each of the ${area}; the model: NASA POWER, same years`
+  for (const [k, what, unit] of [['mean', 'Average yearly rain', 'mm a year'], ['r5_100', '1-in-100-year 5-day rain', 'mm'], ['r1_100', '1-in-100-year 1-day rain', 'mm']]) {
+    const ratio = med(t.map(r => r[`${k}_power`] / r[`${k}_sat`]))
+    check({ country: cc, level: 'climate', id: `clim_${cc}_${k}`, metric: `${what}, median of ${n.toLocaleString('en')} ${area}`, model: med(t.map(r => r[`${k}_power`])), official: med(t.map(r => r[`${k}_sat`])), unit, source: src,
+      tight: 4 / 3, loose: 2, note: `one by one the model has ×${ratio.toFixed(2)} of the satellite's figure (median)` })
+  }
+  check({ country: cc, level: 'climate', id: `clim_${cc}_rank`, kind: 'rank', metric: `Wettest ${area}: 1-in-100-year 5-day rain, ranked`, rho: spearman(t.map(r => r.r5_100_power), t.map(r => r.r5_100_sat)), n, source: src })
+}
+
+// Flood maps against every flood Copernicus Global Flood Monitoring saw, 2021-2024 (pipeline/gfm_floods.py): points over
+// the flooded ground (wet spells only) and over all land; AUC judged as in the Sentinel-1 check.
+const GFM_NOTE = {
+  ca: 'Weak test: two thirds of the water seen is in the James Bay lowlands of northern Quebec in June 2021, mostly wetland and thawing ground rather than river floods, and spring snowmelt floods are left out because radar reads wet snow as water',
+  uk: 'Some spring water on bare arable fields in the Fens and Norfolk (April to June) still gets through the wet-spell filter',
+  us: "Points outside FEMA's hazard zones count as never flooding; the public layer cannot tell minimal-risk land from land FEMA has not mapped",
+}
+function gfm(cc) {
+  if (!fs.existsSync(new URL('gfm_floods.csv', V))) return
+  const pc = x => `${Math.round(x * 100)}%`
+  for (const r of csv('gfm_floods.csv').filter(r => r.country === cc)) {
+    const c = { country: cc, level: 'gfm', kind: 'gfm', id: `gfm_${cc}_${r.map.toLowerCase().replace(/[^a-z]+/g, '_').replace(/_$/, '')}`, metric: `${r.map}: flood zones against ${Number(r.episodes).toLocaleString('en')} flood episodes, 2021-2024`,
+      source: 'Copernicus Global Flood Monitoring (Sentinel-1), through EODC; generated using Copernicus Emergency Management Service information (2021-2024)',
+      auc: +r.auc, hit100: +r.hit100, hit1000: +r.hit1000, zone100: +r.zone100, lift: +r.lift, episodes: +r.episodes, km2: +r.flooded_km2, n: +r.n_pos,
+      note: `${pc(+r.hit100)} of the flooded ground (${(+r.n_pos).toLocaleString('en')} points) fell in the map's 1-in-100 zone, which covers ${pc(+r.zone100)} of the land (${(+r.n_neg).toLocaleString('en')} points); ${pc(+r.hit1000)} in the 1-in-1,000 zone${GFM_NOTE[cc] ? `. ${GFM_NOTE[cc]}` : ''}` }
+    c.verdict = verdictSkill(c.auc); checks.push(c)
+  }
+}
+
 export function runChecks(countries = ['in', 'uk', 'us', 'ca'], years = YEARS, log = () => {}) {
   YEARS = years; checks.length = 0
-  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); rain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
+  for (const cc of countries) { const t = Date.now(); RUN[cc](); satellite(cc); gfm(cc); rain(cc); climateRain(cc); log(`${cc} done in ${((Date.now() - t) / 1e3).toFixed(0)} s`) }
   return checks.slice()
 }
 
 if (CLI) {
   runChecks(ONLY.length ? ONLY : undefined, YEARS, console.error)
   const fmt = x => x == null || Number.isNaN(x) ? '' : Math.abs(x) >= 100 ? Math.round(x).toLocaleString('en') : (+x).toPrecision(3)
-  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'rain' ? (c.unscored ? `satellite x${c.satRatio?.toFixed(2) ?? '-'}; ${c.note.slice(0, 60)}` : `x${c.ratio.toFixed(2)} of ${c.gauges} gauges, satellite x${c.satGauge.toFixed(2)} of gauges, x${c.satRatio.toFixed(2)} model/satellite, rho ${c.rho.toFixed(2)}`) : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
+  for (const c of checks) console.log([c.country, c.level.padEnd(8), (c.calibrated ? 'calib.' : c.verdict).padEnd(8), c.kind === 'rank' ? `rho ${c.rho.toFixed(2)} n=${c.n}` : c.kind === 'gfm' ? `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of flooded ground in the 1-in-100 zone (${Math.round(c.zone100 * 100)}% of land)` : c.kind === 'rain' ? (c.unscored ? `satellite x${c.satRatio?.toFixed(2) ?? '-'}; ${c.note.slice(0, 60)}` : `x${c.ratio.toFixed(2)} of ${c.gauges} gauges, satellite x${c.satGauge.toFixed(2)} of gauges, x${c.satRatio.toFixed(2)} model/satellite, rho ${c.rho.toFixed(2)}`) : c.kind === 'skill' ? (c.unscored ? c.note : `AUC ${c.auc.toFixed(2)}, ${Math.round(c.hit100 * 100)}% of seen water in the 1-in-100 zone`) : `model ${fmt(c.model)} vs ${c.kind === 'range' ? `${fmt(c.low)}-${fmt(c.high)}` : fmt(c.official)} ${c.unit}${c.ratio ? ` (x${c.ratio.toFixed(2)})` : ''}`, c.metric].join(' | '))
   const tally = checks.filter(c => !c.calibrated && !c.unscored).reduce((t, c) => (t[c.verdict] = (t[c.verdict] || 0) + 1, t), {})
   console.log(tally)
   const out = { generated: new Date().toISOString().slice(0, 10), years: YEARS, checks, tally }
